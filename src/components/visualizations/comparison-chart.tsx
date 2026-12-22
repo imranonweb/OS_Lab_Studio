@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 export interface ChartSeriesConfig {
   key: string;
@@ -23,6 +24,7 @@ interface ComparisonBarChartProps {
   series: ChartSeriesConfig[];
   unit?: string;
   height?: number;
+  animationKey?: number;
 }
 
 export function ComparisonBarChart({
@@ -30,11 +32,15 @@ export function ComparisonBarChart({
   series,
   unit = "",
   height = 280,
+  animationKey = 0,
 }: ComparisonBarChartProps) {
+  const reducedMotion = useReducedMotion();
+
   return (
     <div style={{ width: "100%", height }} aria-label="Algorithm comparison bar chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
+          key={animationKey}
           data={data}
           margin={{ top: 12, right: 16, left: 0, bottom: 8 }}
           barGap={6}
@@ -70,7 +76,7 @@ export function ComparisonBarChart({
           <Legend
             wrapperStyle={{ fontSize: "12px", paddingTop: "8px", color: "#9AAAC0" }}
           />
-          {series.map((s) => (
+          {series.map((s, idx) => (
             <Bar
               key={s.key}
               dataKey={s.key}
@@ -78,6 +84,10 @@ export function ComparisonBarChart({
               fill={s.color}
               radius={[4, 4, 0, 0]}
               maxBarSize={44}
+              isAnimationActive={!reducedMotion}
+              animationBegin={idx * 120}
+              animationDuration={680}
+              animationEasing="ease-out"
             />
           ))}
         </BarChart>

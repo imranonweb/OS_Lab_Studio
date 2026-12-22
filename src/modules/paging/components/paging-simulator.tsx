@@ -49,11 +49,18 @@ export function PagingSimulator() {
   const [result, setResult] = useState<PagingSimulationResult | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [runToken, setRunToken] = useState(0);
 
   const parsedPreview = parseReferenceString(refInput);
 
   const executeSimulation = useCallback(
-    async (algo: PagingAlgorithmId, frames: number, rawRefStr: string, saveHistory = true) => {
+    async (
+      algo: PagingAlgorithmId,
+      frames: number,
+      rawRefStr: string,
+      saveHistory = true,
+      autoPlay = true
+    ) => {
       const parsed = parseReferenceString(rawRefStr);
       if (parsed.error) {
         setErrors([parsed.error]);
@@ -72,6 +79,9 @@ export function PagingSimulator() {
       try {
         const simResult = await runPagingSimulation(algo, frames, parsed.refs);
         setResult(simResult);
+        if (autoPlay) {
+          setRunToken((t) => t + 1);
+        }
         recordExecution(simResult.executionMs);
         if (saveHistory) {
           addEntry({
@@ -341,7 +351,7 @@ export function PagingSimulator() {
         <LoadingPanel />
       ) : result ? (
         <div className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div key={`page-kpi-${runToken}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 animate-os-metric-pop">
             <MetricCard
               label="Total References"
               value={String(result.summary.totalReferences)}
@@ -387,7 +397,7 @@ export function PagingSimulator() {
               </Badge>
             </CardHeader>
             <CardContent>
-              <PageFrameVisualizer result={result} />
+              <PageFrameVisualizer result={result} autoPlayKey={runToken} />
             </CardContent>
           </Card>
         </div>

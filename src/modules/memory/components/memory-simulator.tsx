@@ -50,9 +50,17 @@ export function MemorySimulator() {
   const [result, setResult] = useState<MemorySimulationResult | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [runToken, setRunToken] = useState(0);
+  const [activeProcIdx, setActiveProcIdx] = useState<number | null>(null);
 
   const executeSimulation = useCallback(
-    async (algo: MemoryAlgorithmId, parts: number[], procs: number[], saveHistory = true) => {
+    async (
+      algo: MemoryAlgorithmId,
+      parts: number[],
+      procs: number[],
+      saveHistory = true,
+      autoPlay = true
+    ) => {
       const validation = validateMemoryInputs(parts, procs);
       if (!validation.valid) {
         setErrors(validation.errors);
@@ -65,6 +73,9 @@ export function MemorySimulator() {
       try {
         const simResult = await runMemorySimulation(algo, parts, procs);
         setResult(simResult);
+        if (autoPlay) {
+          setRunToken((t) => t + 1);
+        }
         recordExecution(simResult.executionMs);
         if (saveHistory) {
           addEntry({
@@ -338,7 +349,7 @@ export function MemorySimulator() {
         <LoadingPanel />
       ) : result ? (
         <div className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div key={`mem-kpi-${runToken}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 animate-os-metric-pop">
             <MetricCard
               label="Allocated"
               value={`${result.summary.allocatedCount} / ${result.processes.length}`}
@@ -384,7 +395,11 @@ export function MemorySimulator() {
               </Badge>
             </CardHeader>
             <CardContent>
-              <MemoryMap result={result} />
+              <MemoryMap
+                result={result}
+                autoPlayKey={runToken}
+                onActiveProcessChange={setActiveProcIdx}
+              />
             </CardContent>
           </Card>
 
@@ -416,7 +431,13 @@ export function MemorySimulator() {
                           ? result.partitions[p.allocatedPartition]
                           : null;
                       return (
-                        <tr key={p.processIndex} className="hover:bg-[#17243A]/40">
+                        <tr
+                          key={p.processIndex}
+                          className={cn(
+                            "transition-colors duration-200 hover:bg-[#17243A]/40",
+                            activeProcIdx === p.processIndex && "bg-[#A78BFA]/12"
+                          )}
+                        >
                           <td className="px-4 py-2.5 font-semibold text-[#EAF0F8]">
                             P{p.processIndex + 1}
                           </td>

@@ -55,9 +55,17 @@ export function CpuSimulator() {
   const [result, setResult] = useState<CpuSimulationResult | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [runToken, setRunToken] = useState(0);
+  const [activePid, setActivePid] = useState<number | null>(null);
 
   const executeSimulation = useCallback(
-    async (algo: CpuAlgorithmId, procs: CpuProcessInput[], q: number, saveHistory = true) => {
+    async (
+      algo: CpuAlgorithmId,
+      procs: CpuProcessInput[],
+      q: number,
+      saveHistory = true,
+      autoPlay = true
+    ) => {
       const validation = validateCpuInputs(procs, algo, q);
       if (!validation.valid) {
         setErrors(validation.errors);
@@ -70,6 +78,9 @@ export function CpuSimulator() {
       try {
         const simResult = await runCpuSimulation(algo, procs, q);
         setResult(simResult);
+        if (autoPlay) {
+          setRunToken((t) => t + 1);
+        }
         recordExecution(simResult.executionMs);
         if (saveHistory) {
           addEntry({
@@ -430,7 +441,7 @@ export function CpuSimulator() {
       ) : result ? (
         <div className="space-y-6">
           {/* Aggregate KPI Cards */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div key={`cpu-kpi-${runToken}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 animate-os-metric-pop">
             <MetricCard
               label="Avg Waiting Time"
               value={formatNumber(result.summary.avgWaitingTime)}
@@ -480,7 +491,11 @@ export function CpuSimulator() {
               </Badge>
             </CardHeader>
             <CardContent className="space-y-4">
-              <GanttChart result={result} />
+              <GanttChart
+                result={result}
+                autoPlayKey={runToken}
+                onActivePidChange={setActivePid}
+              />
 
               {insightText && (
                 <div className="flex items-start gap-2.5 rounded-md border border-[#27364D] bg-[#0B1020] px-3.5 py-2.5 text-xs text-[#9AAAC0]">
@@ -517,7 +532,13 @@ export function CpuSimulator() {
                   </thead>
                   <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
                     {result.processes.map((p) => (
-                      <tr key={p.pid} className="hover:bg-[#17243A]/40">
+                      <tr
+                        key={p.pid}
+                        className={cn(
+                          "transition-colors duration-200 hover:bg-[#17243A]/40",
+                          activePid === p.pid && "bg-[#55D6E8]/12"
+                        )}
+                      >
                         <td className="px-4 py-2.5 font-semibold text-[#EAF0F8]">P{p.pid}</td>
                         <td className="px-4 py-2.5 text-[#9AAAC0]">{p.arrivalTime}</td>
                         <td className="px-4 py-2.5 text-[#9AAAC0]">{p.burstTime}</td>

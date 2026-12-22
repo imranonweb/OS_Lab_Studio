@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
+  FastForward,
   Pause,
   Play,
   RotateCcw,
@@ -11,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { PLAYBACK_SPEEDS, getProcessColor } from "@/lib/constants";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { MemorySimulationResult } from "@/types/simulation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,18 +20,31 @@ import { cn } from "@/lib/utils";
 
 interface MemoryMapProps {
   result: MemorySimulationResult;
+  autoPlayKey?: number;
+  onActiveProcessChange?: (processIndex: number | null) => void;
 }
 
-export function MemoryMap({ result }: MemoryMapProps) {
+export function MemoryMap({
+  result,
+  autoPlayKey = 0,
+  onActiveProcessChange,
+}: MemoryMapProps) {
+  const reducedMotion = useReducedMotion();
   const totalSteps = result.processes.length;
   const [stepCount, setStepCount] = useState(totalSteps);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1);
 
+  // Auto-play allocation sequence on explicit Run / strategy change / preset load
   useEffect(() => {
-    setStepCount(result.processes.length);
-    setIsPlaying(false);
-  }, [result]);
+    if (autoPlayKey > 0 && totalSteps > 1 && !reducedMotion) {
+      setStepCount(1);
+      setIsPlaying(true);
+    } else {
+      setStepCount(totalSteps);
+      setIsPlaying(false);
+    }
+  }, [result, autoPlayKey, totalSteps, reducedMotion]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -42,6 +57,18 @@ export function MemoryMap({ result }: MemoryMapProps) {
     }, PLAYBACK_SPEEDS[speedIdx].intervalMs);
     return () => window.clearTimeout(timer);
   }, [isPlaying, stepCount, totalSteps, speedIdx]);
+
+  const currentProcess = stepCount > 0 ? result.processes[stepCount - 1] : null;
+  const progressPct = totalSteps > 0 ? (stepCount / totalSteps) * 100 : 0;
+
+  useEffect(() => {
+    if (!onActiveProcessChange) return;
+    if (currentProcess && (isPlaying || stepCount < totalSteps)) {
+      onActiveProcessChange(currentProcess.processIndex);
+    } else {
+      onActiveProcessChange(null);
+    }
+  }, [currentProcess, isPlaying, stepCount, totalSteps, onActiveProcessChange]);
 
   // Reconstruct partition occupancy up to `stepCount` strictly from C-returned allocation decisions
   const displayedPartitions = useMemo(() => {
@@ -56,26 +83,31 @@ export function MemoryMap({ result }: MemoryMapProps) {
         });
       }
     }
+    const scannedCount = currentProcess ? currentProcess.partitionsScanned : 0;
+
     return result.partitions.map((part) => {
       const claim = map.get(part.partitionIndex);
+      const isLatestClaim =
+        Boolean(currentProcess?.isAllocated) &&
+        currentProcess?.allocatedPartition === part.partitionIndex;
+      const wasScannedThisStep =
+        stepCount > 0 && part.partitionIndex < scannedCount;
       return {
         ...part,
         displayProcess: claim ? claim.processIndex : -1,
         displayUsed: claim ? claim.usedSize : 0,
         displayFrag: claim ? claim.internalFrag : 0,
         isOccupiedNow: Boolean(claim),
-        isLatestClaim:
-          stepCount > 0 &&
-          result.processes[stepCount - 1]?.allocatedPartition === part.partitionIndex,
+        isLatestClaim,
+        wasScannedThisStep,
       };
     });
-  }, [result, stepCount]);
+  }, [result, stepCount, currentProcess]);
 
   const maxPartSize = Math.max(
     1,
     ...result.partitions.map((p) => p.partitionSize)
   );
-  const currentProcess = stepCount > 0 ? result.processes[stepCount - 1] : null;
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -142,6 +174,20 @@ export function MemoryMap({ result }: MemoryMapProps) {
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={stepCount >= totalSteps}
+            onClick={() => {
+              setIsPlaying(false);
+              setStepCount(totalSteps);
+            }}
+            aria-label="Jump to final allocation"
+            title="Jump to end"
+          >
+            <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
 
           <div className="ml-1 flex items-center rounded-md border border-[#27364D] bg-[#111A2E] p-0.5">
             {PLAYBACK_SPEEDS.map((sp, i) => (
@@ -171,22 +217,36 @@ export function MemoryMap({ result }: MemoryMapProps) {
             <>
               <span className="text-[#27364D]">|</span>
               {currentProcess.isAllocated ? (
-                <span className="inline-flex items-center gap-1.5 text-[#4ADEB3]">
+                <span
+                  key={`alloc-${stepCount}-${autoPlayKey}`}
+                  className="inline-flex items-center gap-1.5 text-[#4ADEB3] animate-os-page-enter"
+                >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   P{currentProcess.processIndex + 1} ({currentProcess.processSize} KB) → Block #{currentProcess.allocatedPartition + 1}
                   <span className="text-[#FBBF63]">
-                    (frag {currentProcess.internalFragmentation} KB)
+                    (frag {currentProcess.internalFragmentation} KB · scanned {currentProcess.partitionsScanned})
                   </span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-[#FB7185]">
+                <span
+                  key={`fail-${stepCount}-${autoPlayKey}`}
+                  className="inline-flex items-center gap-1.5 text-[#FB7185] animate-os-shake"
+                >
                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  P{currentProcess.processIndex + 1} ({currentProcess.processSize} KB) → Unallocated
+                  P{currentProcess.processIndex + 1} ({currentProcess.processSize} KB) → Unallocated (scanned {currentProcess.partitionsScanned})
                 </span>
               )}
             </>
           )}
         </div>
+      </div>
+
+      {/* Allocation Sequence Progress Bar */}
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[#17243A]" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#55D6E8] transition-all duration-300 ease-out"
+          style={{ width: `${progressPct}%` }}
+        />
       </div>
 
       {/* Architectural Fixed-Partition Visual Blocks */}
@@ -208,13 +268,16 @@ export function MemoryMap({ result }: MemoryMapProps) {
 
           return (
             <div
-              key={part.partitionIndex}
+              key={`${part.partitionIndex}-${part.isLatestClaim ? `${stepCount}-${autoPlayKey}` : "idle"}`}
               role="listitem"
               className={cn(
-                "rounded-lg border bg-[#0B1020] p-3.5 transition-all duration-200",
+                "relative overflow-hidden rounded-lg border bg-[#0B1020] p-3.5 transition-all duration-200",
                 part.isLatestClaim
-                  ? "border-[#55D6E8] ring-1 ring-[#55D6E8]/40"
-                  : "border-[#27364D]"
+                  ? "border-[#55D6E8] animate-os-mem-claim"
+                  : part.wasScannedThisStep && (isPlaying || stepCount < totalSteps)
+                    ? "border-[#A78BFA]/45"
+                    : "border-[#27364D]",
+                part.wasScannedThisStep && (isPlaying || stepCount < totalSteps) && "animate-os-mem-scan"
               )}
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -228,6 +291,11 @@ export function MemoryMap({ result }: MemoryMapProps) {
                   {part.isLatestClaim && (
                     <Badge variant="cyan" className="font-mono text-[10px]">
                       Selected
+                    </Badge>
+                  )}
+                  {!part.isLatestClaim && part.wasScannedThisStep && (isPlaying || stepCount < totalSteps) && (
+                    <Badge variant="violet" className="font-mono text-[10px]">
+                      Scanned
                     </Badge>
                   )}
                 </div>
@@ -257,7 +325,7 @@ export function MemoryMap({ result }: MemoryMapProps) {
               <div className="w-full rounded bg-[#111A2E]/50 p-1">
                 <div
                   style={{ width: `${relativeScalePct}%` }}
-                  className="flex h-10 overflow-hidden rounded border border-[#27364D] bg-[#111A2E] transition-all duration-200"
+                  className="flex h-10 overflow-hidden rounded border border-[#27364D] bg-[#111A2E] transition-all duration-300"
                 >
                   {part.isOccupiedNow && color ? (
                     <>
@@ -270,7 +338,10 @@ export function MemoryMap({ result }: MemoryMapProps) {
                               ? "1px dashed rgba(251, 191, 99, 0.7)"
                               : undefined,
                         }}
-                        className="relative flex items-center justify-center overflow-hidden px-2 transition-all duration-200"
+                        className={cn(
+                          "relative flex items-center justify-center overflow-hidden px-2 transition-all duration-300 ease-out",
+                          part.isLatestClaim && "animate-os-bar-grow"
+                        )}
                         title={`Process P${part.displayProcess + 1}: ${part.displayUsed} KB used`}
                       >
                         <span
@@ -289,7 +360,10 @@ export function MemoryMap({ result }: MemoryMapProps) {
                       {part.displayFrag > 0 && (
                         <div
                           style={{ width: `${fragPct}%` }}
-                          className="flex items-center justify-center overflow-hidden bg-hatch-frag px-1.5 transition-all duration-200"
+                          className={cn(
+                            "flex items-center justify-center overflow-hidden bg-hatch-frag px-1.5 transition-all duration-300 ease-out",
+                            part.isLatestClaim && "animate-os-bar-grow"
+                          )}
                           title={`Internal fragmentation: ${part.displayFrag} KB unused inside Partition #${part.partitionIndex + 1}`}
                         >
                           <span className="font-mono text-[10px] font-medium text-[#FBBF63] truncate">

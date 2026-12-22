@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   SkipForward,
 } from "lucide-react";
 import { PLAYBACK_SPEEDS } from "@/lib/constants";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { PagingSimulationResult } from "@/types/simulation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,19 +21,29 @@ import { cn } from "@/lib/utils";
 
 interface PageFrameVisualizerProps {
   result: PagingSimulationResult;
+  autoPlayKey?: number;
 }
 
-export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
+export function PageFrameVisualizer({
+  result,
+  autoPlayKey = 0,
+}: PageFrameVisualizerProps) {
+  const reducedMotion = useReducedMotion();
   const totalSteps = result.steps.length;
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1); // 1x default
+  const activeColRef = useRef<HTMLTableCellElement | null>(null);
 
-  // Reset playback cursor cleanly when a new simulation arrives
+  // Reset playback cursor cleanly; auto-play when user runs/switches/loads preset
   useEffect(() => {
     setActiveStepIdx(0);
-    setIsPlaying(false);
-  }, [result]);
+    if (autoPlayKey > 0 && totalSteps > 1 && !reducedMotion) {
+      setIsPlaying(true);
+    } else {
+      setIsPlaying(false);
+    }
+  }, [result, autoPlayKey, totalSteps, reducedMotion]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -46,8 +57,22 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
     return () => window.clearTimeout(timer);
   }, [isPlaying, activeStepIdx, totalSteps, speedIdx]);
 
+  // Smoothly keep the active matrix column visible during playback
+  useEffect(() => {
+    if (isPlaying && activeColRef.current && typeof activeColRef.current.scrollIntoView === "function") {
+      activeColRef.current.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        inline: "nearest",
+        block: "nearest",
+      });
+    }
+  }, [activeStepIdx, isPlaying, reducedMotion]);
+
   const currentStep = result.steps[activeStepIdx];
   if (!currentStep) return null;
+
+  const progressPct = totalSteps > 0 ? ((activeStepIdx + 1) / totalSteps) * 100 : 0;
+  const faultRatePct = (currentStep.cumulativeFaults / (activeStepIdx + 1)) * 100;
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -177,8 +202,16 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
         </div>
       </div>
 
+      {/* Smooth Progress Rail */}
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[#17243A]" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-[#4ADEB3] to-[#55D6E8] transition-all duration-300 ease-out"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
       {/* Synchronized Active Frame Stack Inspector */}
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
         {/* Incoming Reference & Event Summary */}
         <div className="flex flex-col justify-between rounded-lg border border-[#27364D] bg-[#0B1020] p-4">
           <div className="space-y-3">
@@ -187,12 +220,20 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
                 Current Reference
               </span>
               {currentStep.isHit ? (
-                <Badge variant="green" className="font-mono text-[11px]">
+                <Badge
+                  key={`hit-b-${activeStepIdx}-${autoPlayKey}`}
+                  variant="green"
+                  className="font-mono text-[11px] animate-os-page-enter"
+                >
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   PAGE HIT
                 </Badge>
               ) : (
-                <Badge variant="coral" className="font-mono text-[11px]">
+                <Badge
+                  key={`flt-b-${activeStepIdx}-${autoPlayKey}`}
+                  variant="coral"
+                  className="font-mono text-[11px] animate-os-page-enter"
+                >
                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                   PAGE FAULT
                 </Badge>
@@ -201,11 +242,12 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
 
             <div className="flex items-center gap-3">
               <div
+                key={`tile-${activeStepIdx}-${autoPlayKey}`}
                 className={cn(
-                  "flex h-14 w-14 items-center justify-center rounded-lg border font-mono text-2xl font-bold tabular-nums transition-colors duration-200",
+                  "flex h-14 w-14 items-center justify-center rounded-lg border font-mono text-2xl font-bold tabular-nums",
                   currentStep.isHit
-                    ? "border-[#4ADEB3]/60 bg-[#4ADEB3]/12 text-[#4ADEB3]"
-                    : "border-[#FB7185]/60 bg-[#FB7185]/12 text-[#FB7185]"
+                    ? "border-[#4ADEB3]/60 bg-[#4ADEB3]/12 text-[#4ADEB3] animate-os-page-hit"
+                    : "border-[#FB7185]/60 bg-[#FB7185]/12 text-[#FB7185] animate-os-page-fault"
                 )}
               >
                 {currentStep.pageId}
@@ -217,7 +259,10 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
                 {currentStep.isHit ? (
                   <p className="text-[#9AAAC0]">Already resident — no eviction required.</p>
                 ) : currentStep.replacedPage >= 0 ? (
-                  <p className="inline-flex items-center gap-1 font-mono text-[#FBBF63]">
+                  <p
+                    key={`rep-${activeStepIdx}`}
+                    className="inline-flex items-center gap-1 font-mono text-[#FBBF63] animate-os-page-enter"
+                  >
                     Evicted {currentStep.replacedPage}
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     Loaded {currentStep.pageId}
@@ -229,11 +274,19 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
             </div>
           </div>
 
-          <div className="mt-4 border-t border-[#27364D]/70 pt-3 font-mono text-[11px] text-[#9AAAC0]">
-            Running Fault Rate:{" "}
-            <span className="text-[#EAF0F8] font-medium">
-              {((currentStep.cumulativeFaults / (activeStepIdx + 1)) * 100).toFixed(1)}%
-            </span>
+          <div className="mt-4 space-y-1.5 border-t border-[#27364D]/70 pt-3">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#9AAAC0]">
+              <span>Running Fault Rate</span>
+              <span className="text-[#EAF0F8] font-medium tabular-nums">
+                {faultRatePct.toFixed(1)}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#17243A]">
+              <div
+                className="h-full rounded-full bg-[#FB7185] transition-all duration-300 ease-out"
+                style={{ width: `${faultRatePct}%` }}
+              />
+            </div>
           </div>
         </div>
 
@@ -254,13 +307,15 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
               const isEmpty = pageVal < 0;
               return (
                 <div
-                  key={fIdx}
+                  key={`${fIdx}-${isTarget ? `${activeStepIdx}-${autoPlayKey}` : "static"}`}
                   className={cn(
                     "relative flex flex-col justify-between rounded-md border p-3 transition-all duration-200",
                     isTarget && currentStep.isHit
-                      ? "border-[#4ADEB3] bg-[#4ADEB3]/12 ring-1 ring-[#4ADEB3]/40"
+                      ? "border-[#4ADEB3] bg-[#4ADEB3]/12 animate-os-page-hit"
                       : isTarget && !currentStep.isHit
-                        ? "border-[#FB7185] bg-[#FB7185]/12 ring-1 ring-[#FB7185]/40"
+                        ? currentStep.replacedPage >= 0
+                          ? "border-[#FB7185] bg-[#FB7185]/12 animate-os-page-fault"
+                          : "border-[#55D6E8] bg-[#55D6E8]/12 animate-os-page-enter"
                         : "border-[#27364D] bg-[#111A2E]"
                   )}
                 >
@@ -270,7 +325,11 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
                       <span
                         className={cn(
                           "font-semibold",
-                          currentStep.isHit ? "text-[#4ADEB3]" : "text-[#FB7185]"
+                          currentStep.isHit
+                            ? "text-[#4ADEB3]"
+                            : currentStep.replacedPage >= 0
+                              ? "text-[#FB7185]"
+                              : "text-[#55D6E8]"
                         )}
                       >
                         {currentStep.isHit
@@ -317,6 +376,7 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
                   return (
                     <th
                       key={s.stepIndex}
+                      ref={isActive ? activeColRef : null}
                       className={cn(
                         "min-w-[48px] border-r border-[#27364D]/50 px-2 py-2 cursor-pointer transition-colors",
                         isActive
@@ -355,9 +415,9 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
                           setActiveStepIdx(s.stepIndex);
                         }}
                         className={cn(
-                          "border-r border-[#27364D]/40 px-2 py-2 tabular-nums cursor-pointer transition-colors",
+                          "border-r border-[#27364D]/40 px-2 py-2 tabular-nums cursor-pointer transition-all duration-200",
                           isActiveCol && "bg-[#55D6E8]/10",
-                          isFuture && "opacity-40",
+                          isFuture && "opacity-35",
                           isTargetCell &&
                             !isFuture &&
                             (s.isHit
@@ -388,9 +448,9 @@ export function PageFrameVisualizer({ result }: PageFrameVisualizerProps) {
                         setActiveStepIdx(s.stepIndex);
                       }}
                       className={cn(
-                        "border-r border-[#27364D]/40 px-1.5 py-2 cursor-pointer",
+                        "border-r border-[#27364D]/40 px-1.5 py-2 cursor-pointer transition-opacity duration-200",
                         isActiveCol && "bg-[#55D6E8]/15",
-                        isFuture && "opacity-40"
+                        isFuture && "opacity-35"
                       )}
                       title={
                         s.isHit

@@ -2,14 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
+  FastForward,
   Pause,
   Play,
   RotateCcw,
   SkipBack,
   SkipForward,
-  Activity,
 } from "lucide-react";
 import { PLAYBACK_SPEEDS, getProcessColor } from "@/lib/constants";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { CpuSimulationResult } from "@/types/simulation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,9 +19,16 @@ import { cn } from "@/lib/utils";
 
 interface GanttChartProps {
   result: CpuSimulationResult;
+  autoPlayKey?: number;
+  onActivePidChange?: (pid: number | null) => void;
 }
 
-export function GanttChart({ result }: GanttChartProps) {
+export function GanttChart({
+  result,
+  autoPlayKey = 0,
+  onActivePidChange,
+}: GanttChartProps) {
+  const reducedMotion = useReducedMotion();
   const totalSegments = result.segments.length;
   const makespan = Math.max(1, result.summary.makespan);
 
@@ -28,12 +37,17 @@ export function GanttChart({ result }: GanttChartProps) {
   const [speedIdx, setSpeedIdx] = useState(1); // 1x default
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  // Sync to full trace whenever a brand new simulation arrives
+  // Sync & auto-play from segment 1 whenever the user triggers a new Run/switch
   useEffect(() => {
-    setVisibleCount(result.segments.length);
-    setIsPlaying(false);
     setHoveredIdx(null);
-  }, [result]);
+    if (autoPlayKey > 0 && totalSegments > 1 && !reducedMotion) {
+      setVisibleCount(1);
+      setIsPlaying(true);
+    } else {
+      setVisibleCount(totalSegments);
+      setIsPlaying(false);
+    }
+  }, [result, autoPlayKey, totalSegments, reducedMotion]);
 
   // Animated playback stepping through C-returned segments
   useEffect(() => {
@@ -53,6 +67,19 @@ export function GanttChart({ result }: GanttChartProps) {
   const activeSegment =
     visibleCount > 0 ? result.segments[visibleCount - 1] : null;
   const currentTime = activeSegment ? activeSegment.endTime : 0;
+  const progressPct = Math.min(100, (currentTime / makespan) * 100);
+
+  // Notify parent table of the currently executing process
+  useEffect(() => {
+    if (!onActivePidChange) return;
+    if (isPlaying && activeSegment && !activeSegment.isIdle) {
+      onActivePidChange(activeSegment.pid);
+    } else if (activeSegment && !activeSegment.isIdle && visibleCount < totalSegments) {
+      onActivePidChange(activeSegment.pid);
+    } else {
+      onActivePidChange(null);
+    }
+  }, [activeSegment, isPlaying, visibleCount, totalSegments, onActivePidChange]);
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -70,7 +97,9 @@ export function GanttChart({ result }: GanttChartProps) {
     return result.processes.map((proc, idx) => {
       let state: "not_arrived" | "ready" | "running" | "completed" = "not_arrived";
       if (activeSegment && !activeSegment.isIdle && activeSegment.pid === proc.pid) {
-        state = currentTime >= proc.completionTime ? "completed" : "running";
+        state = currentTime >= proc.completionTime && visibleCount >= totalSegments
+          ? "completed"
+          : "running";
       } else if (currentTime >= proc.completionTime) {
         state = "completed";
       } else if (currentTime >= proc.arrivalTime) {
@@ -78,7 +107,7 @@ export function GanttChart({ result }: GanttChartProps) {
       }
       return { proc, idx, state };
     });
-  }, [result.processes, activeSegment, currentTime]);
+  }, [result.processes, activeSegment, currentTime, visibleCount, totalSegments]);
 
   const inspectedSegment =
     hoveredIdx !== null ? result.segments[hoveredIdx] : activeSegment;
@@ -148,6 +177,20 @@ export function GanttChart({ result }: GanttChartProps) {
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={visibleCount >= totalSegments}
+            onClick={() => {
+              setIsPlaying(false);
+              setVisibleCount(totalSegments);
+            }}
+            aria-label="Jump to final segment"
+            title="Jump to end"
+          >
+            <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
 
           <div className="ml-1 flex items-center rounded-md border border-[#27364D] bg-[#111A2E] p-0.5">
             {PLAYBACK_SPEEDS.map((sp, i) => (
@@ -184,7 +227,13 @@ export function GanttChart({ result }: GanttChartProps) {
             <>
               <span className="text-[#27364D]">|</span>
               <span className="inline-flex items-center gap-1.5">
-                <Activity className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+                <Activity
+                  className={cn(
+                    "h-3.5 w-3.5 text-[#4ADEB3]",
+                    isPlaying && "animate-pulse"
+                  )}
+                  aria-hidden="true"
+                />
                 {inspectedSegment.isIdle ? (
                   <span className="text-[#9AAAC0]">
                     CPU IDLE [{inspectedSegment.startTime}→{inspectedSegment.endTime}]
@@ -201,6 +250,14 @@ export function GanttChart({ result }: GanttChartProps) {
         </div>
       </div>
 
+      {/* Smooth Timeline Progress Rail */}
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[#17243A]" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-[#55D6E8] via-[#60A5FA] to-[#4ADEB3] transition-all duration-300 ease-out"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
       {/* Scrollable Scaled Gantt Track */}
       <div className="overflow-x-auto pb-2">
         <div
@@ -211,7 +268,7 @@ export function GanttChart({ result }: GanttChartProps) {
           <div
             role="list"
             aria-label="CPU execution Gantt timeline"
-            className="flex h-16 w-full overflow-hidden rounded-lg border border-[#27364D] bg-[#0B1020]"
+            className="relative flex h-16 w-full overflow-hidden rounded-lg border border-[#27364D] bg-[#0B1020]"
           >
             {result.segments.map((seg, idx) => {
               const duration = seg.endTime - seg.startTime;
@@ -222,7 +279,7 @@ export function GanttChart({ result }: GanttChartProps) {
 
               return (
                 <button
-                  key={`${seg.pid}-${seg.startTime}-${idx}`}
+                  key={`${autoPlayKey}-${seg.pid}-${seg.startTime}-${idx}`}
                   type="button"
                   role="listitem"
                   onClick={() => {
@@ -245,8 +302,8 @@ export function GanttChart({ result }: GanttChartProps) {
                   className={cn(
                     "relative flex flex-col items-center justify-center px-1 text-center transition-all duration-200 cursor-pointer focus-visible:z-10",
                     isRevealed && seg.isIdle && "bg-hatch-idle",
-                    !isRevealed && "opacity-20 border-dashed",
-                    isCurrent && "ring-1 ring-inset ring-[#55D6E8]"
+                    isRevealed && isCurrent && "animate-os-gantt-grow ring-1 ring-inset ring-[#55D6E8]",
+                    !isRevealed && "opacity-15 border-dashed"
                   )}
                   title={
                     seg.isIdle
@@ -277,6 +334,15 @@ export function GanttChart({ result }: GanttChartProps) {
                 </button>
               );
             })}
+
+            {/* Live animated playhead cursor needle */}
+            {visibleCount < totalSegments && (
+              <div
+                aria-hidden="true"
+                style={{ left: `${progressPct}%` }}
+                className="pointer-events-none absolute inset-y-0 z-10 w-[2px] -translate-x-1/2 bg-[#55D6E8] transition-all duration-300 ease-out animate-os-playhead"
+              />
+            )}
           </div>
 
           {/* Exact Timeline Axis Ticks */}
@@ -284,11 +350,19 @@ export function GanttChart({ result }: GanttChartProps) {
             <span className="absolute left-0">0</span>
             {result.segments.map((seg, idx) => {
               const leftPct = (seg.endTime / makespan) * 100;
+              const isPastOrCurrent = idx < visibleCount;
               return (
                 <span
                   key={`tick-${idx}`}
                   style={{ left: `${leftPct}%` }}
-                  className="absolute -translate-x-1/2"
+                  className={cn(
+                    "absolute -translate-x-1/2 transition-colors duration-200",
+                    idx === visibleCount - 1
+                      ? "text-[#55D6E8] font-semibold"
+                      : isPastOrCurrent
+                        ? "text-[#9AAAC0]"
+                        : "text-[#9AAAC0]/40"
+                  )}
                 >
                   {seg.endTime}
                 </span>
@@ -305,10 +379,18 @@ export function GanttChart({ result }: GanttChartProps) {
           return (
             <div
               key={proc.pid}
-              className="inline-flex items-center gap-2 rounded-md border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs"
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md border bg-[#0B1020] px-2.5 py-1 text-xs transition-all duration-200",
+                state === "running"
+                  ? "border-[#55D6E8] bg-[#55D6E8]/10"
+                  : "border-[#27364D]"
+              )}
             >
               <span
-                className="h-2.5 w-2.5 rounded-sm shrink-0"
+                className={cn(
+                  "h-2.5 w-2.5 rounded-sm shrink-0",
+                  state === "running" && "animate-pulse"
+                )}
                 style={{ backgroundColor: color.bg }}
                 aria-hidden="true"
               />

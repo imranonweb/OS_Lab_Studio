@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  CheckCircle2,
   Cpu,
   Layers,
+  Loader2,
   MemoryStick,
   Play,
   Plus,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/validators";
 import { useWasmEngine } from "@/hooks/use-wasm-engine";
 import { useLocalHistory } from "@/hooks/use-local-history";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn, formatNumber, formatPercent } from "@/lib/utils";
 import type {
   CpuAlgorithmId,
@@ -56,10 +59,15 @@ export function ComparisonLab() {
   const domainParam = searchParams?.get("domain") ?? null;
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
   const { addEntry } = useLocalHistory();
+  const reducedMotion = useReducedMotion();
 
   const [domain, setDomain] = useState<ComparisonDomain>("cpu");
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [runVersion, setRunVersion] = useState(0);
+  const [benchmarkProgress, setBenchmarkProgress] = useState<
+    Array<{ label: string; state: "queued" | "running" | "done"; ms?: number }>
+  >([]);
 
   // Shared CPU state
   const [cpuProcesses, setCpuProcesses] = useState<CpuProcessInput[]>(CPU_PRESETS[1].processes);
@@ -76,27 +84,49 @@ export function ComparisonLab() {
   const [pagingRefStr, setPagingRefStr] = useState<string>(PAGING_PRESETS[0].references.join(", "));
   const [pagingResults, setPagingResults] = useState<PagingSimulationResult[] | null>(null);
 
+  const sleep = (ms: number) =>
+    new Promise<void>((resolve) => {
+      window.setTimeout(resolve, ms);
+    });
+
   const runComparison = useCallback(
-    async (targetDomain: ComparisonDomain, saveHistory = true) => {
+    async (targetDomain: ComparisonDomain, saveHistory = true, animateSweep = true) => {
       setErrors([]);
       setIsRunning(true);
+      const stepDelay = animateSweep && !reducedMotion ? 190 : 0;
+
       try {
         if (targetDomain === "cpu") {
           const val = validateCpuInputs(cpuProcesses, "rr", cpuQuantum);
           if (!val.valid) {
             setErrors(val.errors);
             setCpuResults(null);
+            setBenchmarkProgress([]);
             return;
           }
           const algos: CpuAlgorithmId[] = ["fcfs", "sjf", "priority", "rr"];
+          setBenchmarkProgress(
+            algos.map((a) => ({ label: CPU_ALGO_META[a].short, state: "queued" }))
+          );
           const all: CpuSimulationResult[] = [];
           let totalMs = 0;
-          for (const algo of algos) {
+          for (let i = 0; i < algos.length; i++) {
+            const algo = algos[i];
+            setBenchmarkProgress((prev) =>
+              prev.map((item, idx) => (idx === i ? { ...item, state: "running" } : item))
+            );
             const r = await runCpuSimulation(algo, cpuProcesses, cpuQuantum);
+            if (stepDelay > 0) await sleep(stepDelay);
             all.push(r);
             totalMs += r.executionMs;
+            setBenchmarkProgress((prev) =>
+              prev.map((item, idx) =>
+                idx === i ? { ...item, state: "done", ms: r.executionMs } : item
+              )
+            );
           }
           setCpuResults(all);
+          setRunVersion((v) => v + 1);
           recordExecution(totalMs);
           if (saveHistory) {
             addEntry({
@@ -111,17 +141,32 @@ export function ComparisonLab() {
           if (!val.valid) {
             setErrors(val.errors);
             setMemResults(null);
+            setBenchmarkProgress([]);
             return;
           }
           const algos: MemoryAlgorithmId[] = ["first_fit", "best_fit", "worst_fit"];
+          setBenchmarkProgress(
+            algos.map((a) => ({ label: MEMORY_ALGO_META[a].label, state: "queued" }))
+          );
           const all: MemorySimulationResult[] = [];
           let totalMs = 0;
-          for (const algo of algos) {
+          for (let i = 0; i < algos.length; i++) {
+            const algo = algos[i];
+            setBenchmarkProgress((prev) =>
+              prev.map((item, idx) => (idx === i ? { ...item, state: "running" } : item))
+            );
             const r = await runMemorySimulation(algo, memPartitions, memProcesses);
+            if (stepDelay > 0) await sleep(stepDelay);
             all.push(r);
             totalMs += r.executionMs;
+            setBenchmarkProgress((prev) =>
+              prev.map((item, idx) =>
+                idx === i ? { ...item, state: "done", ms: r.executionMs } : item
+              )
+            );
           }
           setMemResults(all);
+          setRunVersion((v) => v + 1);
           recordExecution(totalMs);
           if (saveHistory) {
             addEntry({
@@ -136,23 +181,39 @@ export function ComparisonLab() {
           if (parsed.error) {
             setErrors([parsed.error]);
             setPagingResults(null);
+            setBenchmarkProgress([]);
             return;
           }
           const val = validatePagingInputs(parsed.refs, pagingFrames);
           if (!val.valid) {
             setErrors(val.errors);
             setPagingResults(null);
+            setBenchmarkProgress([]);
             return;
           }
           const algos: PagingAlgorithmId[] = ["fifo", "lru", "optimal"];
+          setBenchmarkProgress(
+            algos.map((a) => ({ label: PAGING_ALGO_META[a].label, state: "queued" }))
+          );
           const all: PagingSimulationResult[] = [];
           let totalMs = 0;
-          for (const algo of algos) {
+          for (let i = 0; i < algos.length; i++) {
+            const algo = algos[i];
+            setBenchmarkProgress((prev) =>
+              prev.map((item, idx) => (idx === i ? { ...item, state: "running" } : item))
+            );
             const r = await runPagingSimulation(algo, pagingFrames, parsed.refs);
+            if (stepDelay > 0) await sleep(stepDelay);
             all.push(r);
             totalMs += r.executionMs;
+            setBenchmarkProgress((prev) =>
+              prev.map((item, idx) =>
+                idx === i ? { ...item, state: "done", ms: r.executionMs } : item
+              )
+            );
           }
           setPagingResults(all);
+          setRunVersion((v) => v + 1);
           recordExecution(totalMs);
           if (saveHistory) {
             addEntry({
@@ -169,7 +230,7 @@ export function ComparisonLab() {
         setIsRunning(false);
       }
     },
-    [cpuProcesses, cpuQuantum, memPartitions, memProcesses, pagingFrames, pagingRefStr, recordExecution, addEntry]
+    [cpuProcesses, cpuQuantum, memPartitions, memProcesses, pagingFrames, pagingRefStr, reducedMotion, recordExecution, addEntry]
   );
 
   // Respect ?domain= deep link and auto-run on initial WASM readiness
@@ -308,6 +369,7 @@ export function ComparisonLab() {
                 onClick={() => {
                   setDomain(id);
                   setErrors([]);
+                  setBenchmarkProgress([]);
                 }}
                 className={cn(
                   "inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
@@ -598,10 +660,60 @@ export function ComparisonLab() {
         <LoadingPanel />
       ) : (
         <>
+          {/* Live Animated Benchmark Progress Strip */}
+          {benchmarkProgress.length > 0 && (
+            <div
+              className="rounded-lg border border-[#27364D] bg-[#0B1020] px-4 py-3 space-y-2.5"
+              aria-live="polite"
+            >
+              <div className="flex items-center justify-between text-[11px] font-mono">
+                <span className="uppercase tracking-wider text-[#9AAAC0]">
+                  {isRunning ? "Running C11 Benchmark Suite..." : "Benchmark Complete"}
+                </span>
+                <span className="text-[#55D6E8] tabular-nums">
+                  {benchmarkProgress.filter((b) => b.state === "done").length}/{benchmarkProgress.length} completed
+                </span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {benchmarkProgress.map((item) => (
+                  <div
+                    key={item.label}
+                    className={cn(
+                      "flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-all duration-200",
+                      item.state === "done"
+                        ? "border-[#4ADEB3]/40 bg-[#4ADEB3]/10 text-[#EAF0F8]"
+                        : item.state === "running"
+                          ? "border-[#55D6E8] bg-[#55D6E8]/12 text-[#55D6E8]"
+                          : "border-[#27364D] bg-[#111A2E] text-[#9AAAC0]/70"
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-mono font-medium">
+                      {item.state === "done" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+                      ) : item.state === "running" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#55D6E8]" aria-hidden="true" />
+                      ) : (
+                        <span className="h-2 w-2 rounded-full bg-[#27364D]" aria-hidden="true" />
+                      )}
+                      {item.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-[#9AAAC0] tabular-nums">
+                      {item.state === "done" && item.ms !== undefined
+                        ? `${item.ms.toFixed(2)} ms`
+                        : item.state === "running"
+                          ? "running"
+                          : "queued"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* CPU Comparison Results */}
           {domain === "cpu" && cpuResults && cpuLeaders && (
-            <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-3">
+            <div key={`cpu-cmp-${runVersion}`} className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-3 animate-os-row-reveal">
                 <MetricCard
                   label="Lowest Avg Waiting"
                   value={cpuLeaders.wt.join(" / ")}
@@ -622,13 +734,14 @@ export function ComparisonLab() {
                 />
               </div>
 
-              <Card>
+              <Card className="animate-os-row-reveal" style={{ animationDelay: "70ms" }}>
                 <CardHeader>
                   <CardTitle>CPU Scheduling Timing Comparison</CardTitle>
                   <CardDescription>Lower values indicate shorter wait, turnaround, or response delays.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ComparisonBarChart
+                    animationKey={runVersion}
                     data={cpuResults.map((r) => ({
                       name: CPU_ALGO_META[r.algorithm].short,
                       wt: Number(r.summary.avgWaitingTime.toFixed(2)),
@@ -644,7 +757,7 @@ export function ComparisonLab() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="animate-os-row-reveal" style={{ animationDelay: "140ms" }}>
                 <CardHeader>
                   <CardTitle>CPU Metrics Comparison Table</CardTitle>
                 </CardHeader>
@@ -662,25 +775,41 @@ export function ComparisonLab() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
-                        {cpuResults.map((r) => {
+                        {cpuResults.map((r, rowIdx) => {
+                          const maxWt = Math.max(0.01, ...cpuResults.map((x) => x.summary.avgWaitingTime));
                           const bestWt = Math.abs(r.summary.avgWaitingTime - cpuLeaders.minWt) < 1e-6;
                           const bestRt = Math.abs(r.summary.avgResponseTime - cpuLeaders.minRt) < 1e-6;
                           return (
-                            <tr key={r.algorithm} className="hover:bg-[#17243A]/40">
+                            <tr
+                              key={r.algorithm}
+                              className="hover:bg-[#17243A]/40 animate-os-row-reveal"
+                              style={{ animationDelay: `${rowIdx * 65}ms` }}
+                            >
                               <td className="px-4 py-2.5 font-sans font-semibold text-[#EAF0F8]">
                                 {CPU_ALGO_META[r.algorithm].label}
                                 {r.algorithm === "rr" ? ` (Q=${r.quantum})` : ""}
                               </td>
-                              <td className="px-4 py-2.5">
-                                <span className={bestWt ? "text-[#55D6E8] font-semibold" : "text-[#EAF0F8]"}>
-                                  {formatNumber(r.summary.avgWaitingTime)}
-                                </span>
-                                {bestWt && (
-                                  <Badge variant="cyan" className="ml-2 text-[10px]">
-                                    <Trophy className="h-2.5 w-2.5" aria-hidden="true" />
-                                    Min
-                                  </Badge>
-                                )}
+                              <td className="px-4 py-2.5 min-w-[140px]">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={bestWt ? "text-[#55D6E8] font-semibold" : "text-[#EAF0F8]"}>
+                                    {formatNumber(r.summary.avgWaitingTime)}
+                                  </span>
+                                  {bestWt && (
+                                    <Badge variant="cyan" className="text-[10px]">
+                                      <Trophy className="h-2.5 w-2.5" aria-hidden="true" />
+                                      Min
+                                    </Badge>
+                                  )}
+                                </div>
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#55D6E8] animate-os-bar-grow"
+                                    style={{
+                                      width: `${Math.max(4, (r.summary.avgWaitingTime / maxWt) * 100)}%`,
+                                      animationDelay: `${rowIdx * 80}ms`,
+                                    }}
+                                  />
+                                </div>
                               </td>
                               <td className="px-4 py-2.5 text-[#EAF0F8]">
                                 {formatNumber(r.summary.avgTurnaroundTime)}
@@ -696,8 +825,19 @@ export function ComparisonLab() {
                                   </Badge>
                                 )}
                               </td>
-                              <td className="px-4 py-2.5 text-[#EAF0F8]">
-                                {formatPercent(r.summary.cpuUtilization)}
+                              <td className="px-4 py-2.5 min-w-[110px]">
+                                <span className="text-[#EAF0F8]">
+                                  {formatPercent(r.summary.cpuUtilization)}
+                                </span>
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#4ADEB3] animate-os-bar-grow"
+                                    style={{
+                                      width: `${r.summary.cpuUtilization}%`,
+                                      animationDelay: `${rowIdx * 80 + 60}ms`,
+                                    }}
+                                  />
+                                </div>
                               </td>
                               <td className="px-4 py-2.5 text-[#9AAAC0]">
                                 {r.summary.throughput.toFixed(4)}
@@ -720,8 +860,8 @@ export function ComparisonLab() {
 
           {/* Memory Comparison Results */}
           {domain === "memory" && memResults && memLeaders && (
-            <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-3">
+            <div key={`mem-cmp-${runVersion}`} className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-3 animate-os-row-reveal">
                 <MetricCard
                   label="Most Processes Placed"
                   value={memLeaders.alloc.join(" / ")}
@@ -742,13 +882,14 @@ export function ComparisonLab() {
                 />
               </div>
 
-              <Card>
+              <Card className="animate-os-row-reveal" style={{ animationDelay: "70ms" }}>
                 <CardHeader>
                   <CardTitle>Memory Allocation Comparison (KB)</CardTitle>
                   <CardDescription>Used process memory vs. internal fragmentation across fixed partitions.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ComparisonBarChart
+                    animationKey={runVersion}
                     data={memResults.map((r) => ({
                       name: MEMORY_ALGO_META[r.algorithm].label,
                       used: r.summary.totalUsedMemory,
@@ -762,7 +903,7 @@ export function ComparisonLab() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="animate-os-row-reveal" style={{ animationDelay: "140ms" }}>
                 <CardHeader>
                   <CardTitle>Memory Metrics Comparison Table</CardTitle>
                 </CardHeader>
@@ -779,11 +920,16 @@ export function ComparisonLab() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
-                        {memResults.map((r) => {
+                        {memResults.map((r, rowIdx) => {
+                          const maxFrag = Math.max(1, ...memResults.map((x) => x.summary.totalInternalFragmentation));
                           const bestAlloc = r.summary.allocatedCount === memLeaders.maxAlloc;
                           const bestFrag = r.summary.totalInternalFragmentation === memLeaders.minFrag;
                           return (
-                            <tr key={r.algorithm} className="hover:bg-[#17243A]/40">
+                            <tr
+                              key={r.algorithm}
+                              className="hover:bg-[#17243A]/40 animate-os-row-reveal"
+                              style={{ animationDelay: `${rowIdx * 65}ms` }}
+                            >
                               <td className="px-4 py-2.5 font-sans font-semibold text-[#EAF0F8]">
                                 {MEMORY_ALGO_META[r.algorithm].label}
                               </td>
@@ -794,14 +940,36 @@ export function ComparisonLab() {
                                 {bestAlloc && <Badge variant="green" className="ml-2 text-[10px]">Max</Badge>}
                               </td>
                               <td className="px-4 py-2.5 text-[#FB7185]">{r.summary.unallocatedCount}</td>
-                              <td className="px-4 py-2.5">
-                                <span className={bestFrag ? "text-[#FBBF63] font-semibold" : "text-[#EAF0F8]"}>
-                                  {r.summary.totalInternalFragmentation} KB
-                                </span>
-                                {bestFrag && <Badge variant="amber" className="ml-2 text-[10px]">Min</Badge>}
+                              <td className="px-4 py-2.5 min-w-[140px]">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={bestFrag ? "text-[#FBBF63] font-semibold" : "text-[#EAF0F8]"}>
+                                    {r.summary.totalInternalFragmentation} KB
+                                  </span>
+                                  {bestFrag && <Badge variant="amber" className="text-[10px]">Min</Badge>}
+                                </div>
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#FBBF63] animate-os-bar-grow"
+                                    style={{
+                                      width: `${Math.max(4, (r.summary.totalInternalFragmentation / maxFrag) * 100)}%`,
+                                      animationDelay: `${rowIdx * 80}ms`,
+                                    }}
+                                  />
+                                </div>
                               </td>
-                              <td className="px-4 py-2.5 text-[#55D6E8]">
-                                {formatPercent(r.summary.memoryUtilization)}
+                              <td className="px-4 py-2.5 min-w-[120px]">
+                                <span className="text-[#55D6E8]">
+                                  {formatPercent(r.summary.memoryUtilization)}
+                                </span>
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#A78BFA] animate-os-bar-grow"
+                                    style={{
+                                      width: `${r.summary.memoryUtilization}%`,
+                                      animationDelay: `${rowIdx * 80 + 60}ms`,
+                                    }}
+                                  />
+                                </div>
                               </td>
                             </tr>
                           );
@@ -821,8 +989,8 @@ export function ComparisonLab() {
 
           {/* Paging Comparison Results */}
           {domain === "paging" && pagingResults && pagingLeaders && (
-            <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-3">
+            <div key={`page-cmp-${runVersion}`} className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-3 animate-os-row-reveal">
                 <MetricCard
                   label="Fewest Page Faults"
                   value={pagingLeaders.faults.join(" / ")}
@@ -843,13 +1011,14 @@ export function ComparisonLab() {
                 />
               </div>
 
-              <Card>
+              <Card className="animate-os-row-reveal" style={{ animationDelay: "70ms" }}>
                 <CardHeader>
                   <CardTitle>Page Hits vs. Page Faults</CardTitle>
                   <CardDescription>Identical reference string across FIFO, LRU, and Optimal.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ComparisonBarChart
+                    animationKey={runVersion}
                     data={pagingResults.map((r) => ({
                       name: PAGING_ALGO_META[r.algorithm].label,
                       hits: r.summary.pageHits,
@@ -863,7 +1032,7 @@ export function ComparisonLab() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="animate-os-row-reveal" style={{ animationDelay: "140ms" }}>
                 <CardHeader>
                   <CardTitle>Page Replacement Metrics Comparison Table</CardTitle>
                 </CardHeader>
@@ -880,10 +1049,14 @@ export function ComparisonLab() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
-                        {pagingResults.map((r) => {
+                        {pagingResults.map((r, rowIdx) => {
                           const bestFaults = r.summary.pageFaults === pagingLeaders.minFaults;
                           return (
-                            <tr key={r.algorithm} className="hover:bg-[#17243A]/40">
+                            <tr
+                              key={r.algorithm}
+                              className="hover:bg-[#17243A]/40 animate-os-row-reveal"
+                              style={{ animationDelay: `${rowIdx * 65}ms` }}
+                            >
                               <td className="px-4 py-2.5 font-sans font-semibold text-[#EAF0F8]">
                                 {PAGING_ALGO_META[r.algorithm].label}
                               </td>
@@ -894,11 +1067,33 @@ export function ComparisonLab() {
                                 {bestFaults && <Badge variant="green" className="ml-2 text-[10px]">Min</Badge>}
                               </td>
                               <td className="px-4 py-2.5 text-[#4ADEB3]">{r.summary.pageHits}</td>
-                              <td className="px-4 py-2.5 text-[#55D6E8]">
-                                {formatPercent(r.summary.hitRatio * 100)}
+                              <td className="px-4 py-2.5 min-w-[120px]">
+                                <span className="text-[#55D6E8]">
+                                  {formatPercent(r.summary.hitRatio * 100)}
+                                </span>
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#4ADEB3] animate-os-bar-grow"
+                                    style={{
+                                      width: `${r.summary.hitRatio * 100}%`,
+                                      animationDelay: `${rowIdx * 80}ms`,
+                                    }}
+                                  />
+                                </div>
                               </td>
-                              <td className="px-4 py-2.5 text-[#FBBF63]">
-                                {formatPercent(r.summary.faultRatio * 100)}
+                              <td className="px-4 py-2.5 min-w-[120px]">
+                                <span className="text-[#FBBF63]">
+                                  {formatPercent(r.summary.faultRatio * 100)}
+                                </span>
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#FB7185] animate-os-bar-grow"
+                                    style={{
+                                      width: `${r.summary.faultRatio * 100}%`,
+                                      animationDelay: `${rowIdx * 80 + 60}ms`,
+                                    }}
+                                  />
+                                </div>
                               </td>
                             </tr>
                           );
