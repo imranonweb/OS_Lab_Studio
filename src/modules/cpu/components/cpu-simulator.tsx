@@ -181,9 +181,9 @@ export function CpuSimulator() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Module 01 · CPU Scheduling"
-        title="CPU Scheduling Visualizer"
-        description="Simulate FCFS, Non-preemptive SJF, Non-preemptive Priority (smaller number = higher priority), and Preemptive Round Robin directly in C11 WebAssembly."
+        eyebrow="Module 01"
+        title="CPU Scheduling"
+        description="FCFS, SJF, Priority (1 = high), and Round Robin."
         actions={
           <ExportButtons
             baseFilename={`os-lab-cpu-${algorithm}`}
@@ -309,10 +309,8 @@ export function CpuSimulator() {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Process Input Queue</CardTitle>
-            <CardDescription>
-              Priority convention: <strong className="text-[#FBBF63]">smaller integer = higher priority</strong> (e.g., 1 outranks 3).
-            </CardDescription>
+            <CardTitle>Process Queue</CardTitle>
+            <CardDescription>Lower priority number = higher priority.</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={handleAddProcess}>
@@ -482,9 +480,7 @@ export function CpuSimulator() {
             <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Execution Gantt Chart</CardTitle>
-                <CardDescription>
-                  Click any execution block or use playback controls to scrub through the C11 trace.
-                </CardDescription>
+                <CardDescription>Click any block or scrub playback.</CardDescription>
               </div>
               <Badge variant="cyan" className="font-mono text-[10px] self-start sm:self-auto">
                 {CPU_ALGO_META[result.algorithm].short} · {result.executionMs.toFixed(2)} ms

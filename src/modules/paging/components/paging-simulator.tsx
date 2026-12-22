@@ -150,9 +150,9 @@ export function PagingSimulator() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Module 03 · Virtual Memory & Page Replacement"
-        title="Page Replacement Simulator"
-        description="Inspect FIFO, LRU, and Optimal (Belady's MIN) frame states step-by-step using real C11 execution traces compiled to WebAssembly."
+        eyebrow="Module 03"
+        title="Page Replacement"
+        description="FIFO, LRU, and Optimal step-by-step frame playback."
         actions={
           <>
             <Button asChild variant="secondary" size="sm">
@@ -388,9 +388,7 @@ export function PagingSimulator() {
             <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Step-by-Step Frame Execution</CardTitle>
-                <CardDescription>
-                  Playback follows the exact C-recorded frame snapshots from <code className="font-mono">engine/src/paging/{result.algorithm}.c</code>.
-                </CardDescription>
+                <CardDescription>Recorded directly by the C11 engine.</CardDescription>
               </div>
               <Badge variant="green" className="font-mono text-[10px] self-start sm:self-auto">
                 {PAGING_ALGO_META[result.algorithm].label} · {result.executionMs.toFixed(2)} ms

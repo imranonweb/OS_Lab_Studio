@@ -3,7 +3,7 @@ import {
   Cpu,
   GitCompareArrows,
   Layers,
-  LayoutDashboard,
+  LayoutGrid,
   MemoryStick,
   type LucideIcon,
 } from "lucide-react";
@@ -14,55 +14,47 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   badge?: string;
-  description: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   {
-    label: "Dashboard",
-    shortLabel: "Overview",
+    label: "Overview",
+    shortLabel: "Home",
     href: "/",
-    icon: LayoutDashboard,
-    description: "Platform overview and quick launch",
+    icon: LayoutGrid,
   },
   {
     label: "CPU Scheduling",
     shortLabel: "CPU",
     href: "/cpu/",
     icon: Cpu,
-    badge: "4 algos",
-    description: "FCFS, SJF, Priority, Round Robin",
+    badge: "4",
   },
   {
     label: "Memory Management",
     shortLabel: "Memory",
     href: "/memory/",
     icon: MemoryStick,
-    badge: "3 algos",
-    description: "Fixed-partition First, Best, Worst Fit",
+    badge: "3",
   },
   {
     label: "Page Replacement",
     shortLabel: "Paging",
     href: "/paging/",
     icon: Layers,
-    badge: "3 algos",
-    description: "FIFO, LRU, Optimal step playback",
+    badge: "3",
   },
   {
     label: "Comparison Lab",
     shortLabel: "Compare",
     href: "/comparison/",
     icon: GitCompareArrows,
-    badge: "Lab",
-    description: "Side-by-side identical-dataset benchmarks",
   },
   {
     label: "Architecture & Docs",
-    shortLabel: "About",
+    shortLabel: "Docs",
     href: "/about/",
     icon: BookOpen,
-    description: "C11 engine, Emscripten ABI & limitations",
   },
 ];
 

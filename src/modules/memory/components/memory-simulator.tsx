@@ -124,9 +124,9 @@ export function MemorySimulator() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Module 02 · Fixed-Partition Memory Allocation"
-        title="Memory Management Simulator"
-        description="Compare First Fit, Best Fit, and Worst Fit under a strict fixed-partition allocation model (one process per partition) executed in C11 WebAssembly."
+        eyebrow="Module 02"
+        title="Memory Management"
+        description="Fixed-partition First Fit, Best Fit, and Worst Fit."
         actions={
           <>
             <Button asChild variant="secondary" size="sm">
@@ -386,9 +386,7 @@ export function MemorySimulator() {
             <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Visual Memory Partition Map</CardTitle>
-                <CardDescription>
-                  Fixed-partition model: shows used process space vs. internal fragmentation inside each allocated block. External fragmentation is not applicable to fixed partitions.
-                </CardDescription>
+                <CardDescription>Fixed partitions · internal fragmentation only.</CardDescription>
               </div>
               <Badge variant="violet" className="font-mono text-[10px] self-start sm:self-auto">
                 {MEMORY_ALGO_META[result.algorithm].label} · {result.executionMs.toFixed(2)} ms

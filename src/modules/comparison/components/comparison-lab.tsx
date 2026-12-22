@@ -328,9 +328,9 @@ export function ComparisonLab() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Cross-Algorithm Benchmark"
-        title="Algorithm Performance Comparison Lab"
-        description="Execute every algorithm in a domain against the exact same dataset through the C11 WebAssembly engine. Inspect metric-specific leaders and engineering trade-offs."
+        eyebrow="Benchmark"
+        title="Comparison Lab"
+        description="Run all algorithms on identical datasets."
         actions={
           <ExportButtons
             baseFilename={`os-lab-compare-${domain}`}
