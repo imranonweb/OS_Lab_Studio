@@ -150,7 +150,7 @@ export function PagingSimulator() {
           <>
             <Button asChild variant="secondary" size="sm">
               <Link href="/comparison/?domain=paging">
-                <GitCompareArrows className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+                <GitCompareArrows className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
                 Compare All 3
               </Link>
             </Button>
@@ -177,7 +177,7 @@ export function PagingSimulator() {
         <CardContent className="p-4 space-y-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#9AAAC0]">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Replacement Policy
               </label>
               <div
@@ -202,8 +202,8 @@ export function PagingSimulator() {
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                         selected
-                          ? "border-[#4ADEB3] bg-[#4ADEB3]/15 text-[#4ADEB3]"
-                          : "border-[#27364D] bg-[#0B1020] text-[#9AAAC0] hover:border-[#374C6B] hover:text-[#EAF0F8]"
+                          ? "border-[#34D399] bg-[#34D399]/15 text-[#34D399]"
+                          : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]"
                       )}
                     >
                       {PAGING_ALGO_META[algoId].label}
@@ -211,14 +211,14 @@ export function PagingSimulator() {
                   );
                 })}
               </div>
-              <p className="text-xs text-[#9AAAC0]">{PAGING_ALGO_META[algorithm].policy}</p>
+              <p className="text-xs text-[#A1A1AA]">{PAGING_ALGO_META[algorithm].policy}</p>
             </div>
 
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-32 space-y-1">
                 <label
                   htmlFor="paging-frames-input"
-                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#55D6E8]"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]"
                 >
                   Frames (1–16)
                 </label>
@@ -260,12 +260,12 @@ export function PagingSimulator() {
           </div>
 
           {/* Reference String Input + Quick Token Editor */}
-          <div className="space-y-2.5 border-t border-[#27364D]/70 pt-3">
+          <div className="space-y-2.5 border-t border-[#27272A]/70 pt-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1">
                 <label
                   htmlFor="paging-ref-input"
-                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#9AAAC0]"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]"
                 >
                   Page Reference String (comma or space separated integers)
                 </label>
@@ -310,7 +310,7 @@ export function PagingSimulator() {
                     type="button"
                     onClick={() => handleRemoveToken(idx)}
                     title={`Remove reference #${idx + 1} (Page ${page})`}
-                    className="group inline-flex items-center gap-1 rounded border border-[#27364D] bg-[#0B1020] px-2 py-0.5 font-mono text-xs text-[#EAF0F8] hover:border-[#FB7185]/60 hover:text-[#FB7185] transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-1 rounded border border-[#27272A] bg-[#09090B] px-2 py-0.5 font-mono text-xs text-[#FAFAFA] hover:border-[#FB7185]/60 hover:text-[#FB7185] transition-colors cursor-pointer"
                   >
                     <span>{page}</span>
                     <X className="h-2.5 w-2.5 opacity-50 group-hover:opacity-100" aria-hidden="true" />
@@ -321,9 +321,9 @@ export function PagingSimulator() {
           </div>
 
           {/* Presets */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#27364D]/70 pt-3">
-            <span className="inline-flex items-center gap-1 text-xs text-[#9AAAC0] mr-1">
-              <Sparkles className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A]/70 pt-3">
+            <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
+              <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
               Examples:
             </span>
             {PAGING_PRESETS.map((preset) => (
@@ -332,7 +332,7 @@ export function PagingSimulator() {
                 type="button"
                 onClick={() => handleLoadPreset(preset.id)}
                 title={preset.description}
-                className="rounded border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs text-[#9AAAC0] hover:border-[#4ADEB3]/60 hover:text-[#EAF0F8] transition-colors cursor-pointer"
+                className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA] transition-colors cursor-pointer"
               >
                 {preset.label}
               </button>

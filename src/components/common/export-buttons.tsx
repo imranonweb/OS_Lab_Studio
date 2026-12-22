@@ -36,7 +36,7 @@ export function ExportButtons({
         onClick={handleCsv}
         title="Export C simulation results as CSV"
       >
-        <FileSpreadsheet className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+        <FileSpreadsheet className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
         CSV
       </Button>
       <Button
@@ -47,7 +47,7 @@ export function ExportButtons({
         onClick={handleJson}
         title="Export C simulation results as JSON"
       >
-        <FileJson className="h-3.5 w-3.5 text-[#55D6E8]" aria-hidden="true" />
+        <FileJson className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
         JSON
       </Button>
     </div>

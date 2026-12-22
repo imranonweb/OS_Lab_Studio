@@ -37,13 +37,13 @@ export function AppNavbar() {
 
   const statusPill = status === "ready" ? null : (
     <div
-      className="inline-flex items-center gap-1.5 rounded-full border border-[#27364D] bg-[#111A2E] px-2.5 py-1 text-[11px] font-mono"
+      className="inline-flex items-center gap-1.5 rounded-full border border-[#27272A] bg-[#111114] px-2.5 py-1 text-[11px] font-mono"
       aria-live="polite"
     >
       {status === "loading" && (
         <>
-          <Loader2 className="h-3 w-3 animate-spin text-[#55D6E8]" aria-hidden="true" />
-          <span className="text-[#55D6E8]">Starting engine</span>
+          <Loader2 className="h-3 w-3 animate-spin text-[#38BDF8]" aria-hidden="true" />
+          <span className="text-[#38BDF8]">Starting engine</span>
         </>
       )}
       {status === "error" && (
@@ -61,12 +61,12 @@ export function AppNavbar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#27364D]/90 bg-[#0B1020]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#27272A]/80 bg-[#09090B]/80 backdrop-blur-lg">
       <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left: Brand Logo */}
         <Link
           href="/"
-          className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55D6E8]"
+          className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
           aria-label="OS Lab Studio Home"
         >
           <BrandLogo />
@@ -75,7 +75,7 @@ export function AppNavbar() {
         {/* Center: Clean Desktop Pill Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-1 rounded-full border border-[#27364D] bg-[#0E1526]/90 p-1"
+          className="hidden md:flex items-center gap-1 rounded-full border border-[#27272A] bg-[#0D0D10]/90 p-1"
         >
           {NAV_ITEMS.map((item) => {
             const active = isRouteActive(pathname, item.href);
@@ -87,8 +87,8 @@ export function AppNavbar() {
                 className={cn(
                   "rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 whitespace-nowrap",
                   active
-                    ? "bg-[#17243A] text-[#55D6E8] shadow-sm ring-1 ring-inset ring-[#55D6E8]/30"
-                    : "text-[#9AAAC0] hover:bg-[#17243A]/60 hover:text-[#EAF0F8]"
+                    ? "bg-[#222226] text-[#FAFAFA] ring-1 ring-inset ring-[#3F3F46]"
+                    : "text-[#A1A1AA] hover:bg-[#18181B] hover:text-[#FAFAFA]"
                 )}
               >
                 {item.shortLabel}
@@ -107,7 +107,7 @@ export function AppNavbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#27364D] bg-[#111A2E] text-[#EAF0F8] transition-colors hover:border-[#55D6E8]/50 hover:bg-[#17243A] md:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#27272A] bg-[#111114] text-[#FAFAFA] transition-colors hover:border-[#38BDF8]/50 hover:bg-[#18181B] md:hidden cursor-pointer"
           >
             {menuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -122,7 +122,7 @@ export function AppNavbar() {
       {menuOpen && (
         <div
           id="mobile-nav-drawer"
-          className="border-t border-[#27364D] bg-[#0E1526] md:hidden animate-os-enter"
+          className="border-t border-[#27272A] bg-[#0D0D10] md:hidden animate-os-enter"
         >
           <nav aria-label="Mobile navigation" className="mx-auto max-w-[1360px] space-y-1 p-3">
             {NAV_ITEMS.map((item) => {
@@ -137,8 +137,8 @@ export function AppNavbar() {
                   className={cn(
                     "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors",
                     active
-                      ? "bg-[#55D6E8]/12 text-[#55D6E8] border border-[#55D6E8]/25 font-medium"
-                      : "text-[#9AAAC0] border border-transparent hover:bg-[#17243A] hover:text-[#EAF0F8]"
+                      ? "bg-[#38BDF8]/12 text-[#38BDF8] border border-[#38BDF8]/25 font-medium"
+                      : "text-[#A1A1AA] border border-transparent hover:bg-[#18181B] hover:text-[#FAFAFA]"
                   )}
                 >
                   <span className="flex items-center gap-3">

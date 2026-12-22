@@ -19,16 +19,16 @@ export const EXPECTED_ABI_VERSION = 100;
 
 /**
  * Deterministic, accessible color palette for process tracks in Gantt & Memory maps.
- * Designed for high legibility on #0B1020 / #111A2E surfaces.
+ * Designed for high legibility on #09090B / #111114 surfaces.
  */
 export const PROCESS_TRACK_COLORS = [
-  { bg: "#55D6E8", soft: "rgba(85, 214, 232, 0.16)", border: "rgba(85, 214, 232, 0.55)", text: "#55D6E8" },
+  { bg: "#38BDF8", soft: "rgba(56, 189, 248, 0.16)", border: "rgba(56, 189, 248, 0.55)", text: "#38BDF8" },
   { bg: "#A78BFA", soft: "rgba(167, 139, 250, 0.16)", border: "rgba(167, 139, 250, 0.55)", text: "#A78BFA" },
-  { bg: "#4ADEB3", soft: "rgba(74, 222, 179, 0.16)", border: "rgba(74, 222, 179, 0.55)", text: "#4ADEB3" },
-  { bg: "#FBBF63", soft: "rgba(251, 191, 99, 0.16)", border: "rgba(251, 191, 99, 0.55)", text: "#FBBF63" },
+  { bg: "#34D399", soft: "rgba(52, 211, 153, 0.16)", border: "rgba(52, 211, 153, 0.55)", text: "#34D399" },
+  { bg: "#FBBF24", soft: "rgba(251, 191, 36, 0.16)", border: "rgba(251, 191, 36, 0.55)", text: "#FBBF24" },
   { bg: "#60A5FA", soft: "rgba(96, 165, 250, 0.16)", border: "rgba(96, 165, 250, 0.55)", text: "#60A5FA" },
   { bg: "#FB7185", soft: "rgba(251, 113, 133, 0.16)", border: "rgba(251, 113, 133, 0.55)", text: "#FB7185" },
-  { bg: "#38BDF8", soft: "rgba(56, 189, 248, 0.16)", border: "rgba(56, 189, 248, 0.55)", text: "#38BDF8" },
+  { bg: "#2DD4BF", soft: "rgba(45, 212, 191, 0.16)", border: "rgba(45, 212, 191, 0.55)", text: "#2DD4BF" },
   { bg: "#C084FC", soft: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.55)", text: "#C084FC" },
 ] as const;
 

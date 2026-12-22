@@ -27,19 +27,19 @@ export function BrandLogoMark({ className }: { className?: string }) {
         width="30"
         height="30"
         rx="8"
-        fill="#111A2E"
-        stroke="#27364D"
+        fill="#111114"
+        stroke="#27272A"
         strokeWidth="1.5"
       />
       {/* Top slice: CPU scheduling bar */}
-      <rect x="6.5" y="7.5" width="12" height="4.5" rx="2" fill="#55D6E8" />
-      <rect x="20.5" y="7.5" width="5" height="4.5" rx="2" fill="#55D6E8" fillOpacity="0.35" />
+      <rect x="6.5" y="7.5" width="12" height="4.5" rx="2" fill="#38BDF8" />
+      <rect x="20.5" y="7.5" width="5" height="4.5" rx="2" fill="#38BDF8" fillOpacity="0.35" />
       {/* Middle slice: Memory partition allocation */}
       <rect x="6.5" y="13.75" width="7" height="4.5" rx="2" fill="#A78BFA" fillOpacity="0.45" />
       <rect x="15.5" y="13.75" width="10" height="4.5" rx="2" fill="#A78BFA" />
       {/* Bottom slice: Page frame hit slots */}
-      <rect x="6.5" y="20" width="5" height="4.5" rx="2" fill="#4ADEB3" />
-      <rect x="13.5" y="20" width="5" height="4.5" rx="2" fill="#4ADEB3" fillOpacity="0.5" />
+      <rect x="6.5" y="20" width="5" height="4.5" rx="2" fill="#34D399" />
+      <rect x="13.5" y="20" width="5" height="4.5" rx="2" fill="#34D399" fillOpacity="0.5" />
       <rect x="20.5" y="20" width="5" height="4.5" rx="2" fill="#FB7185" fillOpacity="0.85" />
     </svg>
   );
@@ -51,10 +51,10 @@ export function BrandLogo({ compact = false, className }: BrandLogoProps) {
       <BrandLogoMark />
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-[15px] font-semibold tracking-tight text-[#EAF0F8]">
-            OS Lab <span className="text-[#55D6E8]">Studio</span>
+          <span className="text-[15px] font-semibold tracking-tight text-[#FAFAFA]">
+            OS Lab <span className="text-[#38BDF8]">Studio</span>
           </span>
-          <span className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#9AAAC0]">
+          <span className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#A1A1AA]">
             OS Simulator
           </span>
         </span>

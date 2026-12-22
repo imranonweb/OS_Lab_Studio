@@ -16,14 +16,14 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/10 px-4 py-3 text-sm text-[#EAF0F8]"
+      className="rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/10 px-4 py-3 text-sm text-[#FAFAFA]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <AlertCircle className="h-4 w-4 text-[#FB7185] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <div className="font-medium text-[#FB7185]">{title}</div>
-            <ul className="space-y-0.5 text-xs text-[#EAF0F8]/90 list-disc pl-4">
+            <ul className="space-y-0.5 text-xs text-[#FAFAFA]/90 list-disc pl-4">
               {messages.map((msg, i) => (
                 <li key={i}>{msg}</li>
               ))}
@@ -46,10 +46,10 @@ export function LoadingPanel({ message = "Starting simulator..." }: { message?: 
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[#27364D] bg-[#111A2E] px-6 py-12 text-center"
+      className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[#27272A] bg-[#111114] px-6 py-12 text-center"
     >
-      <Loader2 className="h-6 w-6 animate-spin text-[#55D6E8]" aria-hidden="true" />
-      <p className="text-sm text-[#9AAAC0]">{message}</p>
+      <Loader2 className="h-6 w-6 animate-spin text-[#38BDF8]" aria-hidden="true" />
+      <p className="text-sm text-[#A1A1AA]">{message}</p>
     </div>
   );
 }
@@ -64,13 +64,13 @@ export function EmptyResultState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[#27364D] bg-[#111A2E]/60 px-6 py-12 text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-md border border-[#27364D] bg-[#17243A] text-[#9AAAC0]">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[#27272A] bg-[#111114]/60 px-6 py-12 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#A1A1AA]">
         <Inbox className="h-5 w-5" aria-hidden="true" />
       </div>
       <div className="space-y-1 max-w-md">
-        <h3 className="text-sm font-medium text-[#EAF0F8]">{title}</h3>
-        <p className="text-xs text-[#9AAAC0]">{description}</p>
+        <h3 className="text-sm font-medium text-[#FAFAFA]">{title}</h3>
+        <p className="text-xs text-[#A1A1AA]">{description}</p>
       </div>
       {action && <div className="pt-1">{action}</div>}
     </div>

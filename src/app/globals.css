@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #0B1020;
-  --color-surface: #111A2E;
-  --color-elevated: #17243A;
-  --color-border-subtle: #27364D;
-  --color-ink-primary: #EAF0F8;
-  --color-ink-secondary: #9AAAC0;
+  --color-canvas: #09090B;
+  --color-surface: #111114;
+  --color-elevated: #18181B;
+  --color-border-subtle: #27272A;
+  --color-ink-primary: #FAFAFA;
+  --color-ink-secondary: #A1A1AA;
 
-  --color-accent-cyan: #55D6E8;
+  --color-accent-cyan: #38BDF8;
   --color-accent-violet: #A78BFA;
-  --color-accent-amber: #FBBF63;
-  --color-accent-green: #4ADEB3;
+  --color-accent-amber: #FBBF24;
+  --color-accent-green: #34D399;
   --color-accent-coral: #FB7185;
   --color-accent-blue: #60A5FA;
 
@@ -21,16 +21,16 @@
 
 :root {
   color-scheme: dark;
-  --os-bg: #0B1020;
-  --os-surface: #111A2E;
-  --os-elevated: #17243A;
-  --os-border: #27364D;
-  --os-text: #EAF0F8;
-  --os-muted: #9AAAC0;
-  --os-cyan: #55D6E8;
+  --os-bg: #09090B;
+  --os-surface: #111114;
+  --os-elevated: #18181B;
+  --os-border: #27272A;
+  --os-text: #FAFAFA;
+  --os-muted: #A1A1AA;
+  --os-cyan: #38BDF8;
   --os-violet: #A78BFA;
-  --os-amber: #FBBF63;
-  --os-green: #4ADEB3;
+  --os-amber: #FBBF24;
+  --os-green: #34D399;
   --os-coral: #FB7185;
   --os-blue: #60A5FA;
 }
@@ -55,22 +55,22 @@ body {
 
 /* Precision engineering hatch patterns for IDLE CPU time and Memory Internal Fragmentation */
 .bg-hatch-idle {
-  background-color: rgba(39, 54, 77, 0.35);
+  background-color: rgba(39, 39, 42, 0.35);
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(154, 170, 192, 0.12),
-    rgba(154, 170, 192, 0.12) 5px,
+    rgba(161, 161, 170, 0.12),
+    rgba(161, 161, 170, 0.12) 5px,
     transparent 5px,
     transparent 10px
   );
 }
 
 .bg-hatch-frag {
-  background-color: rgba(251, 191, 99, 0.14);
+  background-color: rgba(251, 191, 36, 0.14);
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(251, 191, 99, 0.28),
-    rgba(251, 191, 99, 0.28) 4px,
+    rgba(251, 191, 36, 0.28),
+    rgba(251, 191, 36, 0.28) 4px,
     transparent 4px,
     transparent 9px
   );
@@ -78,8 +78,8 @@ body {
 
 /* Subtle engineering dot grid for hero/canvas header depth */
 .bg-blueprint-grid {
-  background-image: radial-gradient(rgba(85, 214, 232, 0.11) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Subtle page entrance animation */
@@ -121,11 +121,11 @@ body {
 @keyframes osPlayheadPulse {
   0%, 100% {
     opacity: 0.85;
-    box-shadow: 0 0 0 0 rgba(85, 214, 232, 0.45);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 10px 1px rgba(85, 214, 232, 0.55);
+    box-shadow: 0 0 10px 1px rgba(56, 189, 248, 0.55);
   }
 }
 
@@ -136,15 +136,15 @@ body {
 @keyframes osMemClaim {
   0% {
     transform: scale(0.985);
-    box-shadow: 0 0 0 0 rgba(85, 214, 232, 0.55);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
   }
   45% {
     transform: scale(1.006);
-    box-shadow: 0 0 0 4px rgba(85, 214, 232, 0.16);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(85, 214, 232, 0);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
   }
 }
 
@@ -201,15 +201,15 @@ body {
 @keyframes osPageHit {
   0% {
     transform: scale(0.96);
-    box-shadow: 0 0 0 0 rgba(74, 222, 179, 0.55);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
   }
   50% {
     transform: scale(1.03);
-    box-shadow: 0 0 0 6px rgba(74, 222, 179, 0.14);
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.14);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(74, 222, 179, 0);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
   }
 }
 
@@ -301,19 +301,19 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B1020;
+  background: #09090B;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27364D;
+  background: #27272A;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #364B6B;
+  background: #3F3F46;
 }
 
 /* Focus visibility for WCAG 2.1 AA keyboard navigation */
 :focus-visible {
-  outline: 2px solid #55D6E8;
+  outline: 2px solid #38BDF8;
   outline-offset: 2px;
 }
 

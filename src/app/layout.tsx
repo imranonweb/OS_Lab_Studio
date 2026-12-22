@@ -31,7 +31,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-[#0B1020] text-[#EAF0F8] font-sans antialiased selection:bg-[#55D6E8]/25 selection:text-[#EAF0F8]">
+      <body className="min-h-screen bg-[#09090B] text-[#FAFAFA] font-sans antialiased selection:bg-[#38BDF8]/25 selection:text-[#FAFAFA]">
         <AppShell>{children}</AppShell>
       </body>
     </html>

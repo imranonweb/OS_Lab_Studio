@@ -151,7 +151,7 @@ export function MemorySimulator() {
         <CardContent className="p-4 space-y-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#9AAAC0]">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Allocation Strategy
               </label>
               <div
@@ -177,7 +177,7 @@ export function MemorySimulator() {
                         "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                         selected
                           ? "border-[#A78BFA] bg-[#A78BFA]/15 text-[#A78BFA]"
-                          : "border-[#27364D] bg-[#0B1020] text-[#9AAAC0] hover:border-[#374C6B] hover:text-[#EAF0F8]"
+                          : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]"
                       )}
                     >
                       {MEMORY_ALGO_META[algoId].label}
@@ -185,7 +185,7 @@ export function MemorySimulator() {
                   );
                 })}
               </div>
-              <p className="text-xs text-[#9AAAC0]">{MEMORY_ALGO_META[algorithm].rule}</p>
+              <p className="text-xs text-[#A1A1AA]">{MEMORY_ALGO_META[algorithm].rule}</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -214,8 +214,8 @@ export function MemorySimulator() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#27364D]/70 pt-3">
-            <span className="inline-flex items-center gap-1 text-xs text-[#9AAAC0] mr-1">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A]/70 pt-3">
+            <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
               <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
               Examples:
             </span>
@@ -225,7 +225,7 @@ export function MemorySimulator() {
                 type="button"
                 onClick={() => handleLoadPreset(preset.id)}
                 title={preset.description}
-                className="rounded border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs text-[#9AAAC0] hover:border-[#A78BFA]/60 hover:text-[#EAF0F8] transition-colors cursor-pointer"
+                className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] transition-colors cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -257,7 +257,7 @@ export function MemorySimulator() {
           <CardContent className="space-y-2">
             {partitions.map((size, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <span className="w-24 shrink-0 font-mono text-xs text-[#9AAAC0]">
+                <span className="w-24 shrink-0 font-mono text-xs text-[#A1A1AA]">
                   Partition #{idx + 1}
                 </span>
                 <Input
@@ -274,7 +274,7 @@ export function MemorySimulator() {
                   }}
                   className="h-8 font-mono-num"
                 />
-                <span className="font-mono text-xs text-[#9AAAC0]">KB</span>
+                <span className="font-mono text-xs text-[#A1A1AA]">KB</span>
                 <Button
                   type="button"
                   variant="ghost"
@@ -308,7 +308,7 @@ export function MemorySimulator() {
           <CardContent className="space-y-2">
             {processes.map((size, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <span className="w-24 shrink-0 font-mono text-xs text-[#55D6E8] font-medium">
+                <span className="w-24 shrink-0 font-mono text-xs text-[#38BDF8] font-medium">
                   Process P{idx + 1}
                 </span>
                 <Input
@@ -325,7 +325,7 @@ export function MemorySimulator() {
                   }}
                   className="h-8 font-mono-num"
                 />
-                <span className="font-mono text-xs text-[#9AAAC0]">KB</span>
+                <span className="font-mono text-xs text-[#A1A1AA]">KB</span>
                 <Button
                   type="button"
                   variant="ghost"
@@ -406,7 +406,7 @@ export function MemorySimulator() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#27364D] bg-[#0E1526] text-[11px] uppercase tracking-wider text-[#9AAAC0]">
+                  <thead className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] uppercase tracking-wider text-[#A1A1AA]">
                     <tr>
                       <th className="px-4 py-2.5">Process</th>
                       <th className="px-4 py-2.5">Requested</th>
@@ -416,7 +416,7 @@ export function MemorySimulator() {
                       <th className="px-4 py-2.5">Blocks Scanned</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
+                  <tbody className="divide-y divide-[#27272A]/60 font-mono-num">
                     {result.processes.map((p) => {
                       const part =
                         p.allocatedPartition >= 0
@@ -426,14 +426,14 @@ export function MemorySimulator() {
                         <tr
                           key={p.processIndex}
                           className={cn(
-                            "transition-colors duration-200 hover:bg-[#17243A]/40",
+                            "transition-colors duration-200 hover:bg-[#18181B]/40",
                             activeProcIdx === p.processIndex && "bg-[#A78BFA]/12"
                           )}
                         >
-                          <td className="px-4 py-2.5 font-semibold text-[#EAF0F8]">
+                          <td className="px-4 py-2.5 font-semibold text-[#FAFAFA]">
                             P{p.processIndex + 1}
                           </td>
-                          <td className="px-4 py-2.5 text-[#9AAAC0]">{p.processSize} KB</td>
+                          <td className="px-4 py-2.5 text-[#A1A1AA]">{p.processSize} KB</td>
                           <td className="px-4 py-2.5">
                             {p.isAllocated ? (
                               <Badge variant="green" className="font-mono text-[10px]">
@@ -447,15 +447,15 @@ export function MemorySimulator() {
                               </Badge>
                             )}
                           </td>
-                          <td className="px-4 py-2.5 text-[#EAF0F8]">
+                          <td className="px-4 py-2.5 text-[#FAFAFA]">
                             {part
                               ? `Partition #${part.partitionIndex + 1} (${part.partitionSize} KB)`
                               : "—"}
                           </td>
-                          <td className="px-4 py-2.5 text-[#FBBF63]">
+                          <td className="px-4 py-2.5 text-[#FBBF24]">
                             {p.isAllocated ? `${p.internalFragmentation} KB` : "—"}
                           </td>
-                          <td className="px-4 py-2.5 text-[#9AAAC0]">
+                          <td className="px-4 py-2.5 text-[#A1A1AA]">
                             {p.partitionsScanned} / {result.partitions.length}
                           </td>
                         </tr>

@@ -201,7 +201,7 @@ export function CpuSimulator() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* Algorithm Selector */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#9AAAC0]">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Scheduling Algorithm
               </label>
               <div
@@ -227,8 +227,8 @@ export function CpuSimulator() {
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                         selected
-                          ? "border-[#55D6E8] bg-[#55D6E8]/15 text-[#55D6E8]"
-                          : "border-[#27364D] bg-[#0B1020] text-[#9AAAC0] hover:border-[#374C6B] hover:text-[#EAF0F8]"
+                          ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
+                          : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]"
                       )}
                     >
                       <span>{meta.short}</span>
@@ -247,7 +247,7 @@ export function CpuSimulator() {
                 <div className="w-32 space-y-1">
                   <label
                     htmlFor="rr-quantum-input"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#FBBF63]"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#FBBF24]"
                   >
                     Time Quantum
                   </label>
@@ -280,8 +280,8 @@ export function CpuSimulator() {
           </div>
 
           {/* Sample Dataset Selector */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#27364D]/70 pt-3">
-            <span className="inline-flex items-center gap-1 text-xs text-[#9AAAC0] mr-1">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A]/70 pt-3">
+            <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
               <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
               Examples:
             </span>
@@ -291,7 +291,7 @@ export function CpuSimulator() {
                 type="button"
                 onClick={() => handleLoadPreset(preset.id)}
                 title={preset.description}
-                className="rounded border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs text-[#9AAAC0] hover:border-[#A78BFA]/60 hover:text-[#EAF0F8] transition-colors cursor-pointer"
+                className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] transition-colors cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -352,7 +352,7 @@ export function CpuSimulator() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#27364D] bg-[#0E1526] text-[11px] uppercase tracking-wider text-[#9AAAC0]">
+                <thead className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] uppercase tracking-wider text-[#A1A1AA]">
                   <tr>
                     <th className="px-4 py-2.5">Process ID</th>
                     <th className="px-4 py-2.5">Arrival Time</th>
@@ -361,12 +361,12 @@ export function CpuSimulator() {
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#27364D]/60">
+                <tbody className="divide-y divide-[#27272A]/60">
                   {processes.map((proc, idx) => (
-                    <tr key={idx} className="hover:bg-[#17243A]/40">
+                    <tr key={idx} className="hover:bg-[#18181B]/40">
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[#55D6E8] font-semibold">P</span>
+                          <span className="font-mono text-[#38BDF8] font-semibold">P</span>
                           <Input
                             aria-label={`Process ${idx + 1} ID`}
                             type="number"
@@ -454,8 +454,8 @@ export function CpuSimulator() {
               />
 
               {insightText && (
-                <div className="flex items-start gap-2.5 rounded-md border border-[#27364D] bg-[#0B1020] px-3.5 py-2.5 text-xs text-[#9AAAC0]">
-                  <Info className="h-4 w-4 shrink-0 text-[#55D6E8] mt-0.5" aria-hidden="true" />
+                <div className="flex items-start gap-2.5 rounded-md border border-[#27272A] bg-[#09090B] px-3.5 py-2.5 text-xs text-[#A1A1AA]">
+                  <Info className="h-4 w-4 shrink-0 text-[#38BDF8] mt-0.5" aria-hidden="true" />
                   <span>{insightText}</span>
                 </div>
               )}
@@ -507,36 +507,36 @@ export function CpuSimulator() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#27364D] bg-[#0E1526] text-[11px] uppercase tracking-wider text-[#9AAAC0]">
+                  <thead className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] uppercase tracking-wider text-[#A1A1AA]">
                     <tr>
                       <th className="px-4 py-2.5">PID</th>
                       <th className="px-4 py-2.5">AT</th>
                       <th className="px-4 py-2.5">BT</th>
                       <th className="px-4 py-2.5">Priority</th>
                       <th className="px-4 py-2.5">First Start</th>
-                      <th className="px-4 py-2.5 text-[#55D6E8]">CT</th>
+                      <th className="px-4 py-2.5 text-[#38BDF8]">CT</th>
                       <th className="px-4 py-2.5 text-[#A78BFA]">TAT</th>
-                      <th className="px-4 py-2.5 text-[#4ADEB3]">WT</th>
+                      <th className="px-4 py-2.5 text-[#34D399]">WT</th>
                       <th className="px-4 py-2.5 text-[#60A5FA]">RT</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
+                  <tbody className="divide-y divide-[#27272A]/60 font-mono-num">
                     {result.processes.map((p) => (
                       <tr
                         key={p.pid}
                         className={cn(
-                          "transition-colors duration-200 hover:bg-[#17243A]/40",
-                          activePid === p.pid && "bg-[#55D6E8]/12"
+                          "transition-colors duration-200 hover:bg-[#18181B]/40",
+                          activePid === p.pid && "bg-[#38BDF8]/12"
                         )}
                       >
-                        <td className="px-4 py-2.5 font-semibold text-[#EAF0F8]">P{p.pid}</td>
-                        <td className="px-4 py-2.5 text-[#9AAAC0]">{p.arrivalTime}</td>
-                        <td className="px-4 py-2.5 text-[#9AAAC0]">{p.burstTime}</td>
-                        <td className="px-4 py-2.5 text-[#9AAAC0]">{p.priority}</td>
-                        <td className="px-4 py-2.5 text-[#9AAAC0]">{p.firstStartTime}</td>
-                        <td className="px-4 py-2.5 text-[#55D6E8] font-medium">{p.completionTime}</td>
+                        <td className="px-4 py-2.5 font-semibold text-[#FAFAFA]">P{p.pid}</td>
+                        <td className="px-4 py-2.5 text-[#A1A1AA]">{p.arrivalTime}</td>
+                        <td className="px-4 py-2.5 text-[#A1A1AA]">{p.burstTime}</td>
+                        <td className="px-4 py-2.5 text-[#A1A1AA]">{p.priority}</td>
+                        <td className="px-4 py-2.5 text-[#A1A1AA]">{p.firstStartTime}</td>
+                        <td className="px-4 py-2.5 text-[#38BDF8] font-medium">{p.completionTime}</td>
                         <td className="px-4 py-2.5 text-[#A78BFA] font-medium">{p.turnaroundTime}</td>
-                        <td className="px-4 py-2.5 text-[#4ADEB3] font-medium">{p.waitingTime}</td>
+                        <td className="px-4 py-2.5 text-[#34D399] font-medium">{p.waitingTime}</td>
                         <td className="px-4 py-2.5 text-[#60A5FA] font-medium">{p.responseTime}</td>
                       </tr>
                     ))}

@@ -45,36 +45,36 @@ export function ComparisonBarChart({
           margin={{ top: 12, right: 16, left: 0, bottom: 8 }}
           barGap={6}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#27364D" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
           <XAxis
             dataKey="name"
-            stroke="#9AAAC0"
-            tick={{ fill: "#EAF0F8", fontSize: 12, fontFamily: "var(--font-mono)" }}
-            axisLine={{ stroke: "#27364D" }}
+            stroke="#A1A1AA"
+            tick={{ fill: "#FAFAFA", fontSize: 12, fontFamily: "var(--font-mono)" }}
+            axisLine={{ stroke: "#27272A" }}
             tickLine={false}
           />
           <YAxis
-            stroke="#9AAAC0"
-            tick={{ fill: "#9AAAC0", fontSize: 11, fontFamily: "var(--font-mono)" }}
-            axisLine={{ stroke: "#27364D" }}
+            stroke="#A1A1AA"
+            tick={{ fill: "#A1A1AA", fontSize: 11, fontFamily: "var(--font-mono)" }}
+            axisLine={{ stroke: "#27272A" }}
             tickLine={false}
             unit={unit}
           />
           <Tooltip
-            cursor={{ fill: "rgba(85, 214, 232, 0.06)" }}
+            cursor={{ fill: "rgba(56, 189, 248, 0.06)" }}
             contentStyle={{
-              backgroundColor: "#0B1020",
-              borderColor: "#27364D",
+              backgroundColor: "#09090B",
+              borderColor: "#27272A",
               borderRadius: "8px",
               fontSize: "12px",
               fontFamily: "var(--font-mono)",
-              color: "#EAF0F8",
+              color: "#FAFAFA",
             }}
-            itemStyle={{ color: "#EAF0F8" }}
-            labelStyle={{ color: "#55D6E8", fontWeight: 600, marginBottom: "4px" }}
+            itemStyle={{ color: "#FAFAFA" }}
+            labelStyle={{ color: "#38BDF8", fontWeight: 600, marginBottom: "4px" }}
           />
           <Legend
-            wrapperStyle={{ fontSize: "12px", paddingTop: "8px", color: "#9AAAC0" }}
+            wrapperStyle={{ fontSize: "12px", paddingTop: "8px", color: "#A1A1AA" }}
           />
           {series.map((s, idx) => (
             <Bar

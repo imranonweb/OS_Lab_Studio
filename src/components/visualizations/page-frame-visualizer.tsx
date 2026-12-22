@@ -88,7 +88,7 @@ export function PageFrameVisualizer({
   return (
     <div className="space-y-5">
       {/* Playback Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#27364D] bg-[#0B1020] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#27272A] bg-[#09090B] px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
@@ -165,7 +165,7 @@ export function PageFrameVisualizer({
             <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
 
-          <div className="ml-1 flex items-center rounded-md border border-[#27364D] bg-[#111A2E] p-0.5">
+          <div className="ml-1 flex items-center rounded-md border border-[#27272A] bg-[#111114] p-0.5">
             {PLAYBACK_SPEEDS.map((sp, i) => (
               <button
                 key={sp.label}
@@ -174,8 +174,8 @@ export function PageFrameVisualizer({
                 className={cn(
                   "rounded px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer",
                   speedIdx === i
-                    ? "bg-[#55D6E8]/20 text-[#55D6E8] font-medium"
-                    : "text-[#9AAAC0] hover:text-[#EAF0F8]"
+                    ? "bg-[#38BDF8]/20 text-[#38BDF8] font-medium"
+                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
                 )}
               >
                 {sp.label}
@@ -186,14 +186,14 @@ export function PageFrameVisualizer({
 
         {/* Step Counter & Running Totals */}
         <div className="flex flex-wrap items-center gap-3 font-mono text-xs" aria-live="polite">
-          <span className="text-[#9AAAC0]">
+          <span className="text-[#A1A1AA]">
             Step{" "}
-            <strong className="text-[#EAF0F8] tabular-nums">
+            <strong className="text-[#FAFAFA] tabular-nums">
               {activeStepIdx + 1}/{totalSteps}
             </strong>
           </span>
-          <span className="text-[#27364D]">|</span>
-          <span className="text-[#4ADEB3] tabular-nums">
+          <span className="text-[#27272A]">|</span>
+          <span className="text-[#34D399] tabular-nums">
             Hits: {currentStep.cumulativeHits}
           </span>
           <span className="text-[#FB7185] tabular-nums">
@@ -203,9 +203,9 @@ export function PageFrameVisualizer({
       </div>
 
       {/* Smooth Progress Rail */}
-      <div className="h-1 w-full overflow-hidden rounded-full bg-[#17243A]" aria-hidden="true">
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[#18181B]" aria-hidden="true">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#4ADEB3] to-[#55D6E8] transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-[#34D399] transition-all duration-300 ease-out"
           style={{ width: `${progressPct}%` }}
         />
       </div>
@@ -213,10 +213,10 @@ export function PageFrameVisualizer({
       {/* Synchronized Active Frame Stack Inspector */}
       <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
         {/* Incoming Reference & Event Summary */}
-        <div className="flex flex-col justify-between rounded-lg border border-[#27364D] bg-[#0B1020] p-4">
+        <div className="flex flex-col justify-between rounded-lg border border-[#27272A] bg-[#09090B] p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9AAAC0]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Current Reference
               </span>
               {currentStep.isHit ? (
@@ -246,42 +246,42 @@ export function PageFrameVisualizer({
                 className={cn(
                   "flex h-14 w-14 items-center justify-center rounded-lg border font-mono text-2xl font-bold tabular-nums",
                   currentStep.isHit
-                    ? "border-[#4ADEB3]/60 bg-[#4ADEB3]/12 text-[#4ADEB3] animate-os-page-hit"
+                    ? "border-[#34D399]/60 bg-[#34D399]/12 text-[#34D399] animate-os-page-hit"
                     : "border-[#FB7185]/60 bg-[#FB7185]/12 text-[#FB7185] animate-os-page-fault"
                 )}
               >
                 {currentStep.pageId}
               </div>
               <div className="space-y-1 text-xs">
-                <div className="font-medium text-[#EAF0F8]">
-                  Target: <span className="font-mono text-[#55D6E8]">Frame {currentStep.targetFrame + 1}</span>
+                <div className="font-medium text-[#FAFAFA]">
+                  Target: <span className="font-mono text-[#38BDF8]">Frame {currentStep.targetFrame + 1}</span>
                 </div>
                 {currentStep.isHit ? (
-                  <p className="text-[#9AAAC0]">Already resident — no eviction required.</p>
+                  <p className="text-[#A1A1AA]">Already resident — no eviction required.</p>
                 ) : currentStep.replacedPage >= 0 ? (
                   <p
                     key={`rep-${activeStepIdx}`}
-                    className="inline-flex items-center gap-1 font-mono text-[#FBBF63] animate-os-page-enter"
+                    className="inline-flex items-center gap-1 font-mono text-[#FBBF24] animate-os-page-enter"
                   >
                     Evicted {currentStep.replacedPage}
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     Loaded {currentStep.pageId}
                   </p>
                 ) : (
-                  <p className="text-[#9AAAC0]">Loaded into free frame slot.</p>
+                  <p className="text-[#A1A1AA]">Loaded into free frame slot.</p>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="mt-4 space-y-1.5 border-t border-[#27364D]/70 pt-3">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#9AAAC0]">
+          <div className="mt-4 space-y-1.5 border-t border-[#27272A]/70 pt-3">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#A1A1AA]">
               <span>Running Fault Rate</span>
-              <span className="text-[#EAF0F8] font-medium tabular-nums">
+              <span className="text-[#FAFAFA] font-medium tabular-nums">
                 {faultRatePct.toFixed(1)}%
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#17243A]">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#18181B]">
               <div
                 className="h-full rounded-full bg-[#FB7185] transition-all duration-300 ease-out"
                 style={{ width: `${faultRatePct}%` }}
@@ -291,12 +291,12 @@ export function PageFrameVisualizer({
         </div>
 
         {/* Visual Frame Slots */}
-        <div className="rounded-lg border border-[#27364D] bg-[#0B1020] p-4">
+        <div className="rounded-lg border border-[#27272A] bg-[#09090B] p-4">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9AAAC0]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
               Physical Memory Frames ({result.numFrames} slots)
             </span>
-            <span className="font-mono text-[11px] text-[#9AAAC0]">
+            <span className="font-mono text-[11px] text-[#A1A1AA]">
               State after Step #{activeStepIdx + 1}
             </span>
           </div>
@@ -311,25 +311,25 @@ export function PageFrameVisualizer({
                   className={cn(
                     "relative flex flex-col justify-between rounded-md border p-3 transition-all duration-200",
                     isTarget && currentStep.isHit
-                      ? "border-[#4ADEB3] bg-[#4ADEB3]/12 animate-os-page-hit"
+                      ? "border-[#34D399] bg-[#34D399]/12 animate-os-page-hit"
                       : isTarget && !currentStep.isHit
                         ? currentStep.replacedPage >= 0
                           ? "border-[#FB7185] bg-[#FB7185]/12 animate-os-page-fault"
-                          : "border-[#55D6E8] bg-[#55D6E8]/12 animate-os-page-enter"
-                        : "border-[#27364D] bg-[#111A2E]"
+                          : "border-[#38BDF8] bg-[#38BDF8]/12 animate-os-page-enter"
+                        : "border-[#27272A] bg-[#111114]"
                   )}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#9AAAC0]">
+                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
                     <span>Frame {fIdx + 1}</span>
                     {isTarget && (
                       <span
                         className={cn(
                           "font-semibold",
                           currentStep.isHit
-                            ? "text-[#4ADEB3]"
+                            ? "text-[#34D399]"
                             : currentStep.replacedPage >= 0
                               ? "text-[#FB7185]"
-                              : "text-[#55D6E8]"
+                              : "text-[#38BDF8]"
                         )}
                       >
                         {currentStep.isHit
@@ -343,7 +343,7 @@ export function PageFrameVisualizer({
                   <div
                     className={cn(
                       "mt-2 font-mono text-2xl font-bold tabular-nums",
-                      isEmpty ? "text-[#9AAAC0]/35" : "text-[#EAF0F8]"
+                      isEmpty ? "text-[#A1A1AA]/35" : "text-[#FAFAFA]"
                     )}
                   >
                     {isEmpty ? "—" : pageVal}
@@ -357,18 +357,18 @@ export function PageFrameVisualizer({
 
       {/* Full Frame-by-Frame Execution Matrix (click any step to inspect) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-[#9AAAC0]">
+        <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
           <span className="font-semibold uppercase tracking-wider text-[11px]">
             Frame-by-Frame Execution Matrix
           </span>
           <span className="text-[11px]">Click any column to jump playback to that step</span>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-[#27364D] bg-[#0B1020]">
+        <div className="overflow-x-auto rounded-lg border border-[#27272A] bg-[#09090B]">
           <table className="w-full border-collapse text-center font-mono text-xs">
             <thead>
-              <tr className="border-b border-[#27364D] bg-[#0E1526] text-[11px] text-[#9AAAC0]">
-                <th className="sticky left-0 z-10 border-r border-[#27364D] bg-[#0E1526] px-3 py-2 text-left font-sans font-semibold">
+              <tr className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] text-[#A1A1AA]">
+                <th className="sticky left-0 z-10 border-r border-[#27272A] bg-[#0D0D10] px-3 py-2 text-left font-sans font-semibold">
                   Step / Ref
                 </th>
                 {result.steps.map((s) => {
@@ -378,18 +378,18 @@ export function PageFrameVisualizer({
                       key={s.stepIndex}
                       ref={isActive ? activeColRef : null}
                       className={cn(
-                        "min-w-[48px] border-r border-[#27364D]/50 px-2 py-2 cursor-pointer transition-colors",
+                        "min-w-[48px] border-r border-[#27272A]/50 px-2 py-2 cursor-pointer transition-colors",
                         isActive
-                          ? "bg-[#55D6E8]/20 text-[#55D6E8]"
-                          : "hover:bg-[#17243A]"
+                          ? "bg-[#38BDF8]/20 text-[#38BDF8]"
+                          : "hover:bg-[#18181B]"
                       )}
                       onClick={() => {
                         setIsPlaying(false);
                         setActiveStepIdx(s.stepIndex);
                       }}
                     >
-                      <div className="text-[9px] text-[#9AAAC0]/70">#{s.stepIndex + 1}</div>
-                      <div className="text-sm font-bold text-[#EAF0F8]">{s.pageId}</div>
+                      <div className="text-[9px] text-[#A1A1AA]/70">#{s.stepIndex + 1}</div>
+                      <div className="text-sm font-bold text-[#FAFAFA]">{s.pageId}</div>
                     </th>
                   );
                 })}
@@ -398,8 +398,8 @@ export function PageFrameVisualizer({
 
             <tbody>
               {Array.from({ length: result.numFrames }, (_, fIdx) => (
-                <tr key={fIdx} className="border-b border-[#27364D]/50">
-                  <td className="sticky left-0 z-10 border-r border-[#27364D] bg-[#111A2E] px-3 py-2 text-left text-[11px] text-[#9AAAC0] whitespace-nowrap">
+                <tr key={fIdx} className="border-b border-[#27272A]/50">
+                  <td className="sticky left-0 z-10 border-r border-[#27272A] bg-[#111114] px-3 py-2 text-left text-[11px] text-[#A1A1AA] whitespace-nowrap">
                     Frame {fIdx + 1}
                   </td>
                   {result.steps.map((s) => {
@@ -415,13 +415,13 @@ export function PageFrameVisualizer({
                           setActiveStepIdx(s.stepIndex);
                         }}
                         className={cn(
-                          "border-r border-[#27364D]/40 px-2 py-2 tabular-nums cursor-pointer transition-all duration-200",
-                          isActiveCol && "bg-[#55D6E8]/10",
+                          "border-r border-[#27272A]/40 px-2 py-2 tabular-nums cursor-pointer transition-all duration-200",
+                          isActiveCol && "bg-[#38BDF8]/10",
                           isFuture && "opacity-35",
                           isTargetCell &&
                             !isFuture &&
                             (s.isHit
-                              ? "text-[#4ADEB3] font-bold"
+                              ? "text-[#34D399] font-bold"
                               : "text-[#FB7185] font-bold")
                         )}
                       >
@@ -433,8 +433,8 @@ export function PageFrameVisualizer({
               ))}
 
               {/* Status Row */}
-              <tr className="bg-[#0E1526]">
-                <td className="sticky left-0 z-10 border-r border-[#27364D] bg-[#0E1526] px-3 py-2 text-left font-sans text-[11px] font-semibold text-[#9AAAC0]">
+              <tr className="bg-[#0D0D10]">
+                <td className="sticky left-0 z-10 border-r border-[#27272A] bg-[#0D0D10] px-3 py-2 text-left font-sans text-[11px] font-semibold text-[#A1A1AA]">
                   Outcome
                 </td>
                 {result.steps.map((s) => {
@@ -448,8 +448,8 @@ export function PageFrameVisualizer({
                         setActiveStepIdx(s.stepIndex);
                       }}
                       className={cn(
-                        "border-r border-[#27364D]/40 px-1.5 py-2 cursor-pointer transition-opacity duration-200",
-                        isActiveCol && "bg-[#55D6E8]/15",
+                        "border-r border-[#27272A]/40 px-1.5 py-2 cursor-pointer transition-opacity duration-200",
+                        isActiveCol && "bg-[#38BDF8]/15",
                         isFuture && "opacity-35"
                       )}
                       title={
@@ -464,7 +464,7 @@ export function PageFrameVisualizer({
                         className={cn(
                           "inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold",
                           s.isHit
-                            ? "bg-[#4ADEB3]/15 text-[#4ADEB3]"
+                            ? "bg-[#34D399]/15 text-[#34D399]"
                             : "bg-[#FB7185]/15 text-[#FB7185]"
                         )}
                       >

@@ -121,7 +121,7 @@ export function MemoryMap({
   return (
     <div className="space-y-4">
       {/* Step Playback Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#27364D] bg-[#0B1020] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#27272A] bg-[#09090B] px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="button" variant="primary" size="sm" onClick={handleTogglePlay}>
             {isPlaying ? (
@@ -189,7 +189,7 @@ export function MemoryMap({
             <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
 
-          <div className="ml-1 flex items-center rounded-md border border-[#27364D] bg-[#111A2E] p-0.5">
+          <div className="ml-1 flex items-center rounded-md border border-[#27272A] bg-[#111114] p-0.5">
             {PLAYBACK_SPEEDS.map((sp, i) => (
               <button
                 key={sp.label}
@@ -198,8 +198,8 @@ export function MemoryMap({
                 className={cn(
                   "rounded px-2 py-0.5 font-mono text-[11px] transition-colors cursor-pointer",
                   speedIdx === i
-                    ? "bg-[#55D6E8]/20 text-[#55D6E8] font-medium"
-                    : "text-[#9AAAC0] hover:text-[#EAF0F8]"
+                    ? "bg-[#38BDF8]/20 text-[#38BDF8] font-medium"
+                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
                 )}
               >
                 {sp.label}
@@ -210,20 +210,20 @@ export function MemoryMap({
 
         {/* Active Step Status */}
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs" aria-live="polite">
-          <span className="text-[#9AAAC0]">
-            Request <strong className="text-[#EAF0F8]">{stepCount}/{totalSteps}</strong>
+          <span className="text-[#A1A1AA]">
+            Request <strong className="text-[#FAFAFA]">{stepCount}/{totalSteps}</strong>
           </span>
           {currentProcess && (
             <>
-              <span className="text-[#27364D]">|</span>
+              <span className="text-[#27272A]">|</span>
               {currentProcess.isAllocated ? (
                 <span
                   key={`alloc-${stepCount}-${autoPlayKey}`}
-                  className="inline-flex items-center gap-1.5 text-[#4ADEB3] animate-os-page-enter"
+                  className="inline-flex items-center gap-1.5 text-[#34D399] animate-os-page-enter"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   P{currentProcess.processIndex + 1} ({currentProcess.processSize} KB) → Block #{currentProcess.allocatedPartition + 1}
-                  <span className="text-[#FBBF63]">
+                  <span className="text-[#FBBF24]">
                     (frag {currentProcess.internalFragmentation} KB · scanned {currentProcess.partitionsScanned})
                   </span>
                 </span>
@@ -242,9 +242,9 @@ export function MemoryMap({
       </div>
 
       {/* Allocation Sequence Progress Bar */}
-      <div className="h-1 w-full overflow-hidden rounded-full bg-[#17243A]" aria-hidden="true">
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[#18181B]" aria-hidden="true">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#55D6E8] transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-[#A78BFA] transition-all duration-300 ease-out"
           style={{ width: `${progressPct}%` }}
         />
       </div>
@@ -271,21 +271,21 @@ export function MemoryMap({
               key={`${part.partitionIndex}-${part.isLatestClaim ? `${stepCount}-${autoPlayKey}` : "idle"}`}
               role="listitem"
               className={cn(
-                "relative overflow-hidden rounded-lg border bg-[#0B1020] p-3.5 transition-all duration-200",
+                "relative overflow-hidden rounded-lg border bg-[#09090B] p-3.5 transition-all duration-200",
                 part.isLatestClaim
-                  ? "border-[#55D6E8] animate-os-mem-claim"
+                  ? "border-[#38BDF8] animate-os-mem-claim"
                   : part.wasScannedThisStep && (isPlaying || stepCount < totalSteps)
                     ? "border-[#A78BFA]/45"
-                    : "border-[#27364D]",
+                    : "border-[#27272A]",
                 part.wasScannedThisStep && (isPlaying || stepCount < totalSteps) && "animate-os-mem-scan"
               )}
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-semibold text-[#EAF0F8]">
+                  <span className="font-mono font-semibold text-[#FAFAFA]">
                     Partition #{part.partitionIndex + 1}
                   </span>
-                  <span className="font-mono text-[#9AAAC0] tabular-nums">
+                  <span className="font-mono text-[#A1A1AA] tabular-nums">
                     {part.partitionSize} KB capacity
                   </span>
                   {part.isLatestClaim && (
@@ -322,10 +322,10 @@ export function MemoryMap({
               </div>
 
               {/* Proportional Memory Block Bar */}
-              <div className="w-full rounded bg-[#111A2E]/50 p-1">
+              <div className="w-full rounded bg-[#111114]/50 p-1">
                 <div
                   style={{ width: `${relativeScalePct}%` }}
-                  className="flex h-10 overflow-hidden rounded border border-[#27364D] bg-[#111A2E] transition-all duration-300"
+                  className="flex h-10 overflow-hidden rounded border border-[#27272A] bg-[#111114] transition-all duration-300"
                 >
                   {part.isOccupiedNow && color ? (
                     <>
@@ -335,7 +335,7 @@ export function MemoryMap({
                           backgroundColor: color.soft,
                           borderRight:
                             part.displayFrag > 0
-                              ? "1px dashed rgba(251, 191, 99, 0.7)"
+                              ? "1px dashed rgba(251, 191, 36, 0.7)"
                               : undefined,
                         }}
                         className={cn(
@@ -366,14 +366,14 @@ export function MemoryMap({
                           )}
                           title={`Internal fragmentation: ${part.displayFrag} KB unused inside Partition #${part.partitionIndex + 1}`}
                         >
-                          <span className="font-mono text-[10px] font-medium text-[#FBBF63] truncate">
+                          <span className="font-mono text-[10px] font-medium text-[#FBBF24] truncate">
                             +{part.displayFrag} KB
                           </span>
                         </div>
                       )}
                     </>
                   ) : (
-                    <div className="flex w-full items-center justify-center font-mono text-[11px] text-[#9AAAC0]/75">
+                    <div className="flex w-full items-center justify-center font-mono text-[11px] text-[#A1A1AA]/75">
                       Free Partition ({part.partitionSize} KB)
                     </div>
                   )}
@@ -385,17 +385,17 @@ export function MemoryMap({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 border-t border-[#27364D]/70 pt-3 text-xs text-[#9AAAC0]">
+      <div className="flex flex-wrap items-center gap-4 border-t border-[#27272A]/70 pt-3 text-xs text-[#A1A1AA]">
         <div className="flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-[#55D6E8]/60 bg-[#55D6E8]/20" aria-hidden="true" />
+          <span className="h-3 w-4 rounded-sm border border-[#38BDF8]/60 bg-[#38BDF8]/20" aria-hidden="true" />
           <span>Allocated Process Space</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-[#FBBF63]/50 bg-hatch-frag" aria-hidden="true" />
+          <span className="h-3 w-4 rounded-sm border border-[#FBBF24]/50 bg-hatch-frag" aria-hidden="true" />
           <span>Internal Fragmentation (Partition − Process)</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-[#27364D] bg-[#111A2E]" aria-hidden="true" />
+          <span className="h-3 w-4 rounded-sm border border-[#27272A] bg-[#111114]" aria-hidden="true" />
           <span>Free Partition</span>
         </div>
       </div>

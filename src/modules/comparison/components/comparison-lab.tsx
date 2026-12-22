@@ -353,11 +353,11 @@ export function ComparisonLab() {
                 className={cn(
                   "inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
                   active
-                    ? "border-[#A78BFA] bg-[#A78BFA]/15 text-[#EAF0F8]"
-                    : "border-[#27364D] bg-[#111A2E] text-[#9AAAC0] hover:border-[#374C6B] hover:text-[#EAF0F8]"
+                    ? "border-[#A78BFA] bg-[#A78BFA]/15 text-[#FAFAFA]"
+                    : "border-[#27272A] bg-[#111114] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]"
                 )}
               >
-                <Icon className={cn("h-4 w-4", active ? "text-[#A78BFA]" : "text-[#9AAAC0]")} aria-hidden="true" />
+                <Icon className={cn("h-4 w-4", active ? "text-[#A78BFA]" : "text-[#A1A1AA]")} aria-hidden="true" />
                 {label}
               </button>
             );
@@ -393,7 +393,7 @@ export function ComparisonLab() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5">
-                <label htmlFor="cmp-rr-q" className="text-xs text-[#9AAAC0]">
+                <label htmlFor="cmp-rr-q" className="text-xs text-[#A1A1AA]">
                   RR Quantum:
                 </label>
                 <Input
@@ -431,7 +431,7 @@ export function ComparisonLab() {
                     setCpuProcesses(p.processes.map((x) => ({ ...x })));
                     setCpuQuantum(p.quantum);
                   }}
-                  className="rounded border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs text-[#9AAAC0] hover:border-[#A78BFA]/60 hover:text-[#EAF0F8] cursor-pointer"
+                  className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] cursor-pointer"
                 >
                   {p.label}
                 </button>
@@ -440,7 +440,7 @@ export function ComparisonLab() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#27364D] text-[11px] uppercase text-[#9AAAC0]">
+                <thead className="border-b border-[#27272A] text-[11px] uppercase text-[#A1A1AA]">
                   <tr>
                     <th className="py-2 pr-3">PID</th>
                     <th className="py-2 pr-3">Arrival</th>
@@ -449,10 +449,10 @@ export function ComparisonLab() {
                     <th className="py-2 text-right">Remove</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#27364D]/50">
+                <tbody className="divide-y divide-[#27272A]/50">
                   {cpuProcesses.map((proc, idx) => (
                     <tr key={idx}>
-                      <td className="py-1.5 pr-3 font-mono text-[#55D6E8]">P{proc.pid}</td>
+                      <td className="py-1.5 pr-3 font-mono text-[#38BDF8]">P{proc.pid}</td>
                       <td className="py-1.5 pr-3">
                         <Input
                           aria-label={`Compare P${proc.pid} arrival`}
@@ -534,7 +534,7 @@ export function ComparisonLab() {
                     setMemPartitions([...p.partitions]);
                     setMemProcesses([...p.processes]);
                   }}
-                  className="rounded border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs text-[#9AAAC0] hover:border-[#A78BFA]/60 hover:text-[#EAF0F8] cursor-pointer"
+                  className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] cursor-pointer"
                 >
                   {p.label}
                 </button>
@@ -542,7 +542,7 @@ export function ComparisonLab() {
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <label htmlFor="cmp-mem-parts" className="text-[11px] font-semibold uppercase text-[#9AAAC0]">
+                <label htmlFor="cmp-mem-parts" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
                   Partition Sizes (KB)
                 </label>
                 <Input
@@ -560,7 +560,7 @@ export function ComparisonLab() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="cmp-mem-procs" className="text-[11px] font-semibold uppercase text-[#9AAAC0]">
+                <label htmlFor="cmp-mem-procs" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
                   Process Requests (KB)
                 </label>
                 <Input
@@ -592,7 +592,7 @@ export function ComparisonLab() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
               {PAGING_PRESETS.map((p) => (
                 <button
                   key={p.id}
@@ -601,7 +601,7 @@ export function ComparisonLab() {
                     setPagingFrames(p.frames);
                     setPagingRefStr(p.references.join(", "));
                   }}
-                  className="rounded border border-[#27364D] bg-[#0B1020] px-2.5 py-1 text-xs text-[#9AAAC0] hover:border-[#4ADEB3]/60 hover:text-[#EAF0F8] cursor-pointer"
+                  className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA] cursor-pointer"
                 >
                   {p.label}
                 </button>
@@ -609,7 +609,7 @@ export function ComparisonLab() {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex-1 space-y-1">
-                <label htmlFor="cmp-page-refs" className="text-[11px] font-semibold uppercase text-[#9AAAC0]">
+                <label htmlFor="cmp-page-refs" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
                   Reference String
                 </label>
                 <Input
@@ -620,7 +620,7 @@ export function ComparisonLab() {
                 />
               </div>
               <div className="w-32 space-y-1">
-                <label htmlFor="cmp-page-frames" className="text-[11px] font-semibold uppercase text-[#9AAAC0]">
+                <label htmlFor="cmp-page-frames" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
                   Frames
                 </label>
                 <Input
@@ -647,14 +647,14 @@ export function ComparisonLab() {
           {benchmarkProgress.length > 0 && (
             <div
               ref={resultsRef}
-              className="scroll-mt-20 rounded-lg border border-[#27364D] bg-[#0B1020] px-4 py-3 space-y-2.5"
+              className="scroll-mt-20 rounded-lg border border-[#27272A] bg-[#09090B] px-4 py-3 space-y-2.5"
               aria-live="polite"
             >
               <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="uppercase tracking-wider text-[#9AAAC0]">
+                <span className="uppercase tracking-wider text-[#A1A1AA]">
                   {isRunning ? "Comparing algorithms..." : "Comparison complete"}
                 </span>
-                <span className="text-[#55D6E8] tabular-nums">
+                <span className="text-[#38BDF8] tabular-nums">
                   {benchmarkProgress.filter((b) => b.state === "done").length}/{benchmarkProgress.length} completed
                 </span>
               </div>
@@ -665,23 +665,23 @@ export function ComparisonLab() {
                     className={cn(
                       "flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-all duration-200",
                       item.state === "done"
-                        ? "border-[#4ADEB3]/40 bg-[#4ADEB3]/10 text-[#EAF0F8]"
+                        ? "border-[#34D399]/40 bg-[#34D399]/10 text-[#FAFAFA]"
                         : item.state === "running"
-                          ? "border-[#55D6E8] bg-[#55D6E8]/12 text-[#55D6E8]"
-                          : "border-[#27364D] bg-[#111A2E] text-[#9AAAC0]/70"
+                          ? "border-[#38BDF8] bg-[#38BDF8]/12 text-[#38BDF8]"
+                          : "border-[#27272A] bg-[#111114] text-[#A1A1AA]/70"
                     )}
                   >
                     <span className="inline-flex items-center gap-1.5 font-mono font-medium">
                       {item.state === "done" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
                       ) : item.state === "running" ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#55D6E8]" aria-hidden="true" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#38BDF8]" aria-hidden="true" />
                       ) : (
-                        <span className="h-2 w-2 rounded-full bg-[#27364D]" aria-hidden="true" />
+                        <span className="h-2 w-2 rounded-full bg-[#27272A]" aria-hidden="true" />
                       )}
                       {item.label}
                     </span>
-                    <span className="font-mono text-[10px] text-[#9AAAC0] tabular-nums">
+                    <span className="font-mono text-[10px] text-[#A1A1AA] tabular-nums">
                       {item.state === "done" && item.ms !== undefined
                         ? `${item.ms.toFixed(2)} ms`
                         : item.state === "running"
@@ -733,9 +733,9 @@ export function ComparisonLab() {
                       rt: Number(r.summary.avgResponseTime.toFixed(2)),
                     }))}
                     series={[
-                      { key: "wt", label: "Avg Waiting", color: "#55D6E8" },
+                      { key: "wt", label: "Avg Waiting", color: "#38BDF8" },
                       { key: "tat", label: "Avg Turnaround", color: "#A78BFA" },
-                      { key: "rt", label: "Avg Response", color: "#4ADEB3" },
+                      { key: "rt", label: "Avg Response", color: "#34D399" },
                     ]}
                   />
                 </CardContent>
@@ -748,7 +748,7 @@ export function ComparisonLab() {
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#27364D] bg-[#0E1526] text-[11px] uppercase text-[#9AAAC0]">
+                      <thead className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] uppercase text-[#A1A1AA]">
                         <tr>
                           <th className="px-4 py-2.5">Algorithm</th>
                           <th className="px-4 py-2.5">Avg WT</th>
@@ -758,7 +758,7 @@ export function ComparisonLab() {
                           <th className="px-4 py-2.5">Throughput</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
+                      <tbody className="divide-y divide-[#27272A]/60 font-mono-num">
                         {cpuResults.map((r, rowIdx) => {
                           const maxWt = Math.max(0.01, ...cpuResults.map((x) => x.summary.avgWaitingTime));
                           const bestWt = Math.abs(r.summary.avgWaitingTime - cpuLeaders.minWt) < 1e-6;
@@ -766,16 +766,16 @@ export function ComparisonLab() {
                           return (
                             <tr
                               key={r.algorithm}
-                              className="hover:bg-[#17243A]/40 animate-os-row-reveal"
+                              className="hover:bg-[#18181B]/40 animate-os-row-reveal"
                               style={{ animationDelay: `${rowIdx * 65}ms` }}
                             >
-                              <td className="px-4 py-2.5 font-sans font-semibold text-[#EAF0F8]">
+                              <td className="px-4 py-2.5 font-sans font-semibold text-[#FAFAFA]">
                                 {CPU_ALGO_META[r.algorithm].label}
                                 {r.algorithm === "rr" ? ` (Q=${r.quantum})` : ""}
                               </td>
                               <td className="px-4 py-2.5 min-w-[140px]">
                                 <div className="flex items-center gap-1.5">
-                                  <span className={bestWt ? "text-[#55D6E8] font-semibold" : "text-[#EAF0F8]"}>
+                                  <span className={bestWt ? "text-[#38BDF8] font-semibold" : "text-[#FAFAFA]"}>
                                     {formatNumber(r.summary.avgWaitingTime)}
                                   </span>
                                   {bestWt && (
@@ -785,9 +785,9 @@ export function ComparisonLab() {
                                     </Badge>
                                   )}
                                 </div>
-                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#18181B] overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-[#55D6E8] animate-os-bar-grow"
+                                    className="h-full rounded-full bg-[#38BDF8] animate-os-bar-grow"
                                     style={{
                                       width: `${Math.max(4, (r.summary.avgWaitingTime / maxWt) * 100)}%`,
                                       animationDelay: `${rowIdx * 80}ms`,
@@ -795,11 +795,11 @@ export function ComparisonLab() {
                                   />
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-[#EAF0F8]">
+                              <td className="px-4 py-2.5 text-[#FAFAFA]">
                                 {formatNumber(r.summary.avgTurnaroundTime)}
                               </td>
                               <td className="px-4 py-2.5">
-                                <span className={bestRt ? "text-[#4ADEB3] font-semibold" : "text-[#EAF0F8]"}>
+                                <span className={bestRt ? "text-[#34D399] font-semibold" : "text-[#FAFAFA]"}>
                                   {formatNumber(r.summary.avgResponseTime)}
                                 </span>
                                 {bestRt && (
@@ -810,12 +810,12 @@ export function ComparisonLab() {
                                 )}
                               </td>
                               <td className="px-4 py-2.5 min-w-[110px]">
-                                <span className="text-[#EAF0F8]">
+                                <span className="text-[#FAFAFA]">
                                   {formatPercent(r.summary.cpuUtilization)}
                                 </span>
-                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#18181B] overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-[#4ADEB3] animate-os-bar-grow"
+                                    className="h-full rounded-full bg-[#34D399] animate-os-bar-grow"
                                     style={{
                                       width: `${r.summary.cpuUtilization}%`,
                                       animationDelay: `${rowIdx * 80 + 60}ms`,
@@ -823,7 +823,7 @@ export function ComparisonLab() {
                                   />
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-[#9AAAC0]">
+                              <td className="px-4 py-2.5 text-[#A1A1AA]">
                                 {r.summary.throughput.toFixed(4)}
                               </td>
                             </tr>
@@ -880,8 +880,8 @@ export function ComparisonLab() {
                       frag: r.summary.totalInternalFragmentation,
                     }))}
                     series={[
-                      { key: "used", label: "Active Used Memory (KB)", color: "#4ADEB3" },
-                      { key: "frag", label: "Internal Fragmentation (KB)", color: "#FBBF63" },
+                      { key: "used", label: "Active Used Memory (KB)", color: "#34D399" },
+                      { key: "frag", label: "Internal Fragmentation (KB)", color: "#FBBF24" },
                     ]}
                   />
                 </CardContent>
@@ -894,7 +894,7 @@ export function ComparisonLab() {
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#27364D] bg-[#0E1526] text-[11px] uppercase text-[#9AAAC0]">
+                      <thead className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] uppercase text-[#A1A1AA]">
                         <tr>
                           <th className="px-4 py-2.5">Algorithm</th>
                           <th className="px-4 py-2.5">Allocated</th>
@@ -903,7 +903,7 @@ export function ComparisonLab() {
                           <th className="px-4 py-2.5">Utilization</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
+                      <tbody className="divide-y divide-[#27272A]/60 font-mono-num">
                         {memResults.map((r, rowIdx) => {
                           const maxFrag = Math.max(1, ...memResults.map((x) => x.summary.totalInternalFragmentation));
                           const bestAlloc = r.summary.allocatedCount === memLeaders.maxAlloc;
@@ -911,14 +911,14 @@ export function ComparisonLab() {
                           return (
                             <tr
                               key={r.algorithm}
-                              className="hover:bg-[#17243A]/40 animate-os-row-reveal"
+                              className="hover:bg-[#18181B]/40 animate-os-row-reveal"
                               style={{ animationDelay: `${rowIdx * 65}ms` }}
                             >
-                              <td className="px-4 py-2.5 font-sans font-semibold text-[#EAF0F8]">
+                              <td className="px-4 py-2.5 font-sans font-semibold text-[#FAFAFA]">
                                 {MEMORY_ALGO_META[r.algorithm].label}
                               </td>
                               <td className="px-4 py-2.5">
-                                <span className={bestAlloc ? "text-[#4ADEB3] font-semibold" : "text-[#EAF0F8]"}>
+                                <span className={bestAlloc ? "text-[#34D399] font-semibold" : "text-[#FAFAFA]"}>
                                   {r.summary.allocatedCount}
                                 </span>
                                 {bestAlloc && <Badge variant="green" className="ml-2 text-[10px]">Max</Badge>}
@@ -926,14 +926,14 @@ export function ComparisonLab() {
                               <td className="px-4 py-2.5 text-[#FB7185]">{r.summary.unallocatedCount}</td>
                               <td className="px-4 py-2.5 min-w-[140px]">
                                 <div className="flex items-center gap-1.5">
-                                  <span className={bestFrag ? "text-[#FBBF63] font-semibold" : "text-[#EAF0F8]"}>
+                                  <span className={bestFrag ? "text-[#FBBF24] font-semibold" : "text-[#FAFAFA]"}>
                                     {r.summary.totalInternalFragmentation} KB
                                   </span>
                                   {bestFrag && <Badge variant="amber" className="text-[10px]">Min</Badge>}
                                 </div>
-                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#18181B] overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-[#FBBF63] animate-os-bar-grow"
+                                    className="h-full rounded-full bg-[#FBBF24] animate-os-bar-grow"
                                     style={{
                                       width: `${Math.max(4, (r.summary.totalInternalFragmentation / maxFrag) * 100)}%`,
                                       animationDelay: `${rowIdx * 80}ms`,
@@ -942,10 +942,10 @@ export function ComparisonLab() {
                                 </div>
                               </td>
                               <td className="px-4 py-2.5 min-w-[120px]">
-                                <span className="text-[#55D6E8]">
+                                <span className="text-[#38BDF8]">
                                   {formatPercent(r.summary.memoryUtilization)}
                                 </span>
-                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#18181B] overflow-hidden">
                                   <div
                                     className="h-full rounded-full bg-[#A78BFA] animate-os-bar-grow"
                                     style={{
@@ -1009,7 +1009,7 @@ export function ComparisonLab() {
                       faults: r.summary.pageFaults,
                     }))}
                     series={[
-                      { key: "hits", label: "Page Hits", color: "#4ADEB3" },
+                      { key: "hits", label: "Page Hits", color: "#34D399" },
                       { key: "faults", label: "Page Faults", color: "#FB7185" },
                     ]}
                   />
@@ -1023,7 +1023,7 @@ export function ComparisonLab() {
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#27364D] bg-[#0E1526] text-[11px] uppercase text-[#9AAAC0]">
+                      <thead className="border-b border-[#27272A] bg-[#0D0D10] text-[11px] uppercase text-[#A1A1AA]">
                         <tr>
                           <th className="px-4 py-2.5">Algorithm</th>
                           <th className="px-4 py-2.5">Page Faults</th>
@@ -1032,32 +1032,32 @@ export function ComparisonLab() {
                           <th className="px-4 py-2.5">Fault Ratio</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#27364D]/60 font-mono-num">
+                      <tbody className="divide-y divide-[#27272A]/60 font-mono-num">
                         {pagingResults.map((r, rowIdx) => {
                           const bestFaults = r.summary.pageFaults === pagingLeaders.minFaults;
                           return (
                             <tr
                               key={r.algorithm}
-                              className="hover:bg-[#17243A]/40 animate-os-row-reveal"
+                              className="hover:bg-[#18181B]/40 animate-os-row-reveal"
                               style={{ animationDelay: `${rowIdx * 65}ms` }}
                             >
-                              <td className="px-4 py-2.5 font-sans font-semibold text-[#EAF0F8]">
+                              <td className="px-4 py-2.5 font-sans font-semibold text-[#FAFAFA]">
                                 {PAGING_ALGO_META[r.algorithm].label}
                               </td>
                               <td className="px-4 py-2.5">
-                                <span className={bestFaults ? "text-[#4ADEB3] font-semibold" : "text-[#FB7185]"}>
+                                <span className={bestFaults ? "text-[#34D399] font-semibold" : "text-[#FB7185]"}>
                                   {r.summary.pageFaults}
                                 </span>
                                 {bestFaults && <Badge variant="green" className="ml-2 text-[10px]">Min</Badge>}
                               </td>
-                              <td className="px-4 py-2.5 text-[#4ADEB3]">{r.summary.pageHits}</td>
+                              <td className="px-4 py-2.5 text-[#34D399]">{r.summary.pageHits}</td>
                               <td className="px-4 py-2.5 min-w-[120px]">
-                                <span className="text-[#55D6E8]">
+                                <span className="text-[#38BDF8]">
                                   {formatPercent(r.summary.hitRatio * 100)}
                                 </span>
-                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#18181B] overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-[#4ADEB3] animate-os-bar-grow"
+                                    className="h-full rounded-full bg-[#34D399] animate-os-bar-grow"
                                     style={{
                                       width: `${r.summary.hitRatio * 100}%`,
                                       animationDelay: `${rowIdx * 80}ms`,
@@ -1066,10 +1066,10 @@ export function ComparisonLab() {
                                 </div>
                               </td>
                               <td className="px-4 py-2.5 min-w-[120px]">
-                                <span className="text-[#FBBF63]">
+                                <span className="text-[#FBBF24]">
                                   {formatPercent(r.summary.faultRatio * 100)}
                                 </span>
-                                <div className="mt-1 h-1 w-full rounded-full bg-[#17243A] overflow-hidden">
+                                <div className="mt-1 h-1 w-full rounded-full bg-[#18181B] overflow-hidden">
                                   <div
                                     className="h-full rounded-full bg-[#FB7185] animate-os-bar-grow"
                                     style={{
@@ -1102,11 +1102,11 @@ export function ComparisonLab() {
 
 function TradeoffCard({ title, body }: { title: string; body: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-[#A78BFA]/30 bg-[#A78BFA]/8 p-4 text-xs leading-relaxed text-[#EAF0F8]/90">
+    <div className="flex items-start gap-3 rounded-lg border border-[#A78BFA]/30 bg-[#A78BFA]/8 p-4 text-xs leading-relaxed text-[#FAFAFA]/90">
       <Scale className="h-4 w-4 shrink-0 text-[#A78BFA] mt-0.5" aria-hidden="true" />
       <div>
         <div className="font-semibold text-[#A78BFA] mb-1">{title}</div>
-        <p className="text-[#9AAAC0]">{body}</p>
+        <p className="text-[#A1A1AA]">{body}</p>
       </div>
     </div>
   );
