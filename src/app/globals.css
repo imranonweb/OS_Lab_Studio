@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: #0B1020;
+  --color-surface: #111A2E;
+  --color-elevated: #17243A;
+  --color-border-subtle: #27364D;
+  --color-ink-primary: #EAF0F8;
+  --color-ink-secondary: #9AAAC0;
+
+  --color-accent-cyan: #55D6E8;
+  --color-accent-violet: #A78BFA;
+  --color-accent-amber: #FBBF63;
+  --color-accent-green: #4ADEB3;
+  --color-accent-coral: #FB7185;
+  --color-accent-blue: #60A5FA;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --os-bg: #0B1020;
+  --os-surface: #111A2E;
+  --os-elevated: #17243A;
+  --os-border: #27364D;
+  --os-text: #EAF0F8;
+  --os-muted: #9AAAC0;
+  --os-cyan: #55D6E8;
+  --os-violet: #A78BFA;
+  --os-amber: #FBBF63;
+  --os-green: #4ADEB3;
+  --os-coral: #FB7185;
+  --os-blue: #60A5FA;
+}
+
+* {
+  border-color: var(--os-border);
+}
+
+html,
+body {
+  background-color: var(--os-bg);
+  color: var(--os-text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision engineering hatch patterns for IDLE CPU time and Memory Internal Fragmentation */
+.bg-hatch-idle {
+  background-color: rgba(39, 54, 77, 0.35);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(154, 170, 192, 0.12),
+    rgba(154, 170, 192, 0.12) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+}
+
+.bg-hatch-frag {
+  background-color: rgba(251, 191, 99, 0.14);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(251, 191, 99, 0.28),
+    rgba(251, 191, 99, 0.28) 4px,
+    transparent 4px,
+    transparent 9px
+  );
+}
+
+/* Subtle engineering dot grid for hero/canvas header depth */
+.bg-blueprint-grid {
+  background-image: radial-gradient(rgba(85, 214, 232, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Subtle page entrance animation */
+@keyframes osFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-os-enter {
+  animation: osFadeIn 180ms ease-out both;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0B1020;
+}
+::-webkit-scrollbar-thumb {
+  background: #27364D;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #364B6B;
+}
+
+/* Focus visibility for WCAG 2.1 AA keyboard navigation */
+:focus-visible {
+  outline: 2px solid #55D6E8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
