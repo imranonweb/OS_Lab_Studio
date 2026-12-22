@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  Loader2,
   Play,
   Plus,
   Trash2,
@@ -14,7 +15,7 @@ import { runCpuSimulation } from "@/services/wasm/wasm-service";
 import { validateCpuInputs } from "@/lib/validators";
 import { buildCpuCsv } from "@/lib/exporters";
 import { useWasmEngine } from "@/hooks/use-wasm-engine";
-import { useLocalHistory } from "@/hooks/use-local-history";
+import { useScrollToResults } from "@/hooks/use-scroll-to-results";
 import { formatNumber, formatPercent, cn } from "@/lib/utils";
 import type {
   CpuAlgorithmId,
@@ -47,7 +48,6 @@ export function CpuSimulator() {
   const searchParams = useSearchParams();
   const presetParam = searchParams?.get("preset") ?? null;
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
-  const { addEntry } = useLocalHistory();
 
   const [algorithm, setAlgorithm] = useState<CpuAlgorithmId>("fcfs");
   const [quantum, setQuantum] = useState<number>(2);
@@ -56,6 +56,8 @@ export function CpuSimulator() {
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runToken, setRunToken] = useState(0);
+  const [scrollToken, setScrollToken] = useState(0);
+  const resultsRef = useScrollToResults(scrollToken);
   const [activePid, setActivePid] = useState<number | null>(null);
 
   const executeSimulation = useCallback(
@@ -63,8 +65,7 @@ export function CpuSimulator() {
       algo: CpuAlgorithmId,
       procs: CpuProcessInput[],
       q: number,
-      saveHistory = true,
-      autoPlay = true
+      userInitiated = true
     ) => {
       const validation = validateCpuInputs(procs, algo, q);
       if (!validation.valid) {
@@ -78,18 +79,11 @@ export function CpuSimulator() {
       try {
         const simResult = await runCpuSimulation(algo, procs, q);
         setResult(simResult);
-        if (autoPlay) {
-          setRunToken((t) => t + 1);
+        setRunToken((t) => t + 1);
+        if (userInitiated) {
+          setScrollToken((t) => t + 1);
         }
         recordExecution(simResult.executionMs);
-        if (saveHistory) {
-          addEntry({
-            module: "cpu",
-            algorithmLabel: `CPU · ${CPU_ALGO_META[algo].short}`,
-            summaryText: `Avg WT ${simResult.summary.avgWaitingTime.toFixed(2)} · Util ${simResult.summary.cpuUtilization.toFixed(0)}%`,
-            href: "/cpu/",
-          });
-        }
       } catch (err) {
         setResult(null);
         setErrors([err instanceof Error ? err.message : "Failed to execute C CPU simulation."]);
@@ -97,7 +91,7 @@ export function CpuSimulator() {
         setIsRunning(false);
       }
     },
-    [recordExecution, addEntry]
+    [recordExecution]
   );
 
   // Handle optional ?preset= deep link and auto-run once WASM is ready
@@ -181,7 +175,6 @@ export function CpuSimulator() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Module 01"
         title="CPU Scheduling"
         description="FCFS, SJF, Priority (1 = high), and Round Robin."
         actions={
@@ -196,8 +189,8 @@ export function CpuSimulator() {
 
       {wasmStatus === "error" && (
         <ErrorBanner
-          title="WebAssembly Engine Initialization Failed"
-          messages={[wasmError ?? "Unable to load /wasm/os_engine.wasm."]}
+          title="Simulation Engine Unavailable"
+          messages={[wasmError ?? "Unable to load the simulation engine. Please refresh or retry."]}
           onRetry={retryWasm}
         />
       )}
@@ -276,8 +269,12 @@ export function CpuSimulator() {
                 disabled={wasmStatus !== "ready" || isRunning}
                 onClick={() => void executeSimulation(algorithm, processes, quantum)}
               >
+                {isRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
                 <Play className="h-4 w-4" aria-hidden="true" />
-                Run Simulation
+              )}
+              Run Simulation
               </Button>
             </div>
           </div>
@@ -286,7 +283,7 @@ export function CpuSimulator() {
           <div className="flex flex-wrap items-center gap-2 border-t border-[#27364D]/70 pt-3">
             <span className="inline-flex items-center gap-1 text-xs text-[#9AAAC0] mr-1">
               <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-              Datasets:
+              Examples:
             </span>
             {CPU_PRESETS.map((preset) => (
               <button
@@ -343,7 +340,7 @@ export function CpuSimulator() {
             <div className="p-5">
               <EmptyResultState
                 title="No processes defined"
-                description="Add a process manually or load one of the sample datasets above to run the C11 CPU scheduler."
+                description="Add a process manually or load an example above to run the simulation."
                 action={
                   <Button type="button" size="sm" onClick={handleAddProcess}>
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -437,7 +434,34 @@ export function CpuSimulator() {
       {wasmStatus === "loading" ? (
         <LoadingPanel />
       ) : result ? (
-        <div className="space-y-6">
+        <div ref={resultsRef} className="space-y-6 scroll-mt-20">
+          {/* Interactive Gantt Chart */}
+          <Card>
+            <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Execution Gantt Chart</CardTitle>
+                <CardDescription>Click any block or scrub playback.</CardDescription>
+              </div>
+              <Badge variant="cyan" className="font-mono text-[10px] self-start sm:self-auto">
+                {CPU_ALGO_META[result.algorithm].short}
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <GanttChart
+                result={result}
+                autoPlayKey={runToken}
+                onActivePidChange={setActivePid}
+              />
+
+              {insightText && (
+                <div className="flex items-start gap-2.5 rounded-md border border-[#27364D] bg-[#0B1020] px-3.5 py-2.5 text-xs text-[#9AAAC0]">
+                  <Info className="h-4 w-4 shrink-0 text-[#55D6E8] mt-0.5" aria-hidden="true" />
+                  <span>{insightText}</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Aggregate KPI Cards */}
           <div key={`cpu-kpi-${runToken}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 animate-os-metric-pop">
             <MetricCard
@@ -475,40 +499,10 @@ export function CpuSimulator() {
             />
           </div>
 
-          {/* Interactive Gantt Chart */}
-          <Card>
-            <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle>Execution Gantt Chart</CardTitle>
-                <CardDescription>Click any block or scrub playback.</CardDescription>
-              </div>
-              <Badge variant="cyan" className="font-mono text-[10px] self-start sm:self-auto">
-                {CPU_ALGO_META[result.algorithm].short} · {result.executionMs.toFixed(2)} ms
-              </Badge>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <GanttChart
-                result={result}
-                autoPlayKey={runToken}
-                onActivePidChange={setActivePid}
-              />
-
-              {insightText && (
-                <div className="flex items-start gap-2.5 rounded-md border border-[#27364D] bg-[#0B1020] px-3.5 py-2.5 text-xs text-[#9AAAC0]">
-                  <Info className="h-4 w-4 shrink-0 text-[#55D6E8] mt-0.5" aria-hidden="true" />
-                  <span>{insightText}</span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
           {/* Per-Process Metrics Table */}
           <Card>
             <CardHeader>
               <CardTitle>Per-Process Scheduling Metrics</CardTitle>
-              <CardDescription>
-                Exact values computed in C11 (<code className="font-mono">engine/src/cpu/{result.algorithm === "rr" ? "round_robin" : result.algorithm}.c</code>).
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">

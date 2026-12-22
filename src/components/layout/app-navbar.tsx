@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
-  CheckCircle2,
   Loader2,
   Menu,
   RefreshCw,
@@ -18,7 +17,7 @@ import { NAV_ITEMS, isRouteActive } from "./nav-items";
 
 export function AppNavbar() {
   const pathname = usePathname() ?? "/";
-  const { status, telemetry, retry } = useWasmEngine();
+  const { status, retry } = useWasmEngine();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close drawer on route change
@@ -36,26 +35,15 @@ export function AppNavbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
-  const statusPill = (
+  const statusPill = status === "ready" ? null : (
     <div
       className="inline-flex items-center gap-1.5 rounded-full border border-[#27364D] bg-[#111A2E] px-2.5 py-1 text-[11px] font-mono"
       aria-live="polite"
     >
-      {status === "ready" && (
-        <>
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4ADEB3]" aria-hidden="true" />
-          <span className="text-[#4ADEB3]">WASM Ready</span>
-          {telemetry.lastExecutionMs !== null && (
-            <span className="text-[#9AAAC0] tabular-nums">
-              {telemetry.lastExecutionMs.toFixed(1)}ms
-            </span>
-          )}
-        </>
-      )}
       {status === "loading" && (
         <>
           <Loader2 className="h-3 w-3 animate-spin text-[#55D6E8]" aria-hidden="true" />
-          <span className="text-[#55D6E8]">Loading WASM</span>
+          <span className="text-[#55D6E8]">Starting engine</span>
         </>
       )}
       {status === "error" && (
@@ -157,28 +145,10 @@ export function AppNavbar() {
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{item.label}</span>
                   </span>
-                  {item.badge && (
-                    <span className="rounded bg-[#17243A] px-1.5 py-0.5 font-mono text-[10px] text-[#9AAAC0]">
-                      {item.badge} algos
-                    </span>
-                  )}
                 </Link>
               );
             })}
 
-            <div className="flex items-center justify-between border-t border-[#27364D] px-3 pt-3 mt-2 sm:hidden">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#9AAAC0]">
-                Engine
-              </span>
-              {status === "ready" ? (
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#4ADEB3]">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  C11 · WASM Ready
-                </span>
-              ) : (
-                statusPill
-              )}
-            </div>
           </nav>
         </div>
       )}

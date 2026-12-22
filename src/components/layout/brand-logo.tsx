@@ -55,7 +55,7 @@ export function BrandLogo({ compact = false, className }: BrandLogoProps) {
             OS Lab <span className="text-[#55D6E8]">Studio</span>
           </span>
           <span className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#9AAAC0]">
-            C11 · WASM
+            OS Simulator
           </span>
         </span>
       )}

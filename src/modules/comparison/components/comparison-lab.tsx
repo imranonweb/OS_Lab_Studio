@@ -27,7 +27,7 @@ import {
   validatePagingInputs,
 } from "@/lib/validators";
 import { useWasmEngine } from "@/hooks/use-wasm-engine";
-import { useLocalHistory } from "@/hooks/use-local-history";
+import { useScrollToResults } from "@/hooks/use-scroll-to-results";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn, formatNumber, formatPercent } from "@/lib/utils";
 import type {
@@ -58,13 +58,14 @@ export function ComparisonLab() {
   const searchParams = useSearchParams();
   const domainParam = searchParams?.get("domain") ?? null;
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
-  const { addEntry } = useLocalHistory();
   const reducedMotion = useReducedMotion();
 
   const [domain, setDomain] = useState<ComparisonDomain>("cpu");
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runVersion, setRunVersion] = useState(0);
+  const [scrollToken, setScrollToken] = useState(0);
+  const resultsRef = useScrollToResults(scrollToken);
   const [benchmarkProgress, setBenchmarkProgress] = useState<
     Array<{ label: string; state: "queued" | "running" | "done"; ms?: number }>
   >([]);
@@ -90,10 +91,13 @@ export function ComparisonLab() {
     });
 
   const runComparison = useCallback(
-    async (targetDomain: ComparisonDomain, saveHistory = true, animateSweep = true) => {
+    async (targetDomain: ComparisonDomain, userInitiated = true) => {
       setErrors([]);
       setIsRunning(true);
-      const stepDelay = animateSweep && !reducedMotion ? 190 : 0;
+      if (userInitiated) {
+        setScrollToken((t) => t + 1);
+      }
+      const stepDelay = userInitiated && !reducedMotion ? 190 : 0;
 
       try {
         if (targetDomain === "cpu") {
@@ -128,14 +132,6 @@ export function ComparisonLab() {
           setCpuResults(all);
           setRunVersion((v) => v + 1);
           recordExecution(totalMs);
-          if (saveHistory) {
-            addEntry({
-              module: "comparison",
-              algorithmLabel: "COMPARE · CPU",
-              summaryText: `4 algorithms · ${cpuProcesses.length} processes (Q=${cpuQuantum})`,
-              href: "/comparison/?domain=cpu",
-            });
-          }
         } else if (targetDomain === "memory") {
           const val = validateMemoryInputs(memPartitions, memProcesses);
           if (!val.valid) {
@@ -168,14 +164,6 @@ export function ComparisonLab() {
           setMemResults(all);
           setRunVersion((v) => v + 1);
           recordExecution(totalMs);
-          if (saveHistory) {
-            addEntry({
-              module: "comparison",
-              algorithmLabel: "COMPARE · MEM",
-              summaryText: `3 fit strategies · ${memPartitions.length} blocks vs ${memProcesses.length} procs`,
-              href: "/comparison/?domain=memory",
-            });
-          }
         } else {
           const parsed = parseReferenceString(pagingRefStr);
           if (parsed.error) {
@@ -215,22 +203,14 @@ export function ComparisonLab() {
           setPagingResults(all);
           setRunVersion((v) => v + 1);
           recordExecution(totalMs);
-          if (saveHistory) {
-            addEntry({
-              module: "comparison",
-              algorithmLabel: "COMPARE · PAGE",
-              summaryText: `FIFO/LRU/OPT · ${parsed.refs.length} refs · ${pagingFrames} frames`,
-              href: "/comparison/?domain=paging",
-            });
-          }
         }
       } catch (err) {
-        setErrors([err instanceof Error ? err.message : "Failed to run comparison in C11 WASM."]);
+        setErrors([err instanceof Error ? err.message : "Failed to run comparison. Please try again."]);
       } finally {
         setIsRunning(false);
       }
     },
-    [cpuProcesses, cpuQuantum, memPartitions, memProcesses, pagingFrames, pagingRefStr, reducedMotion, recordExecution, addEntry]
+    [cpuProcesses, cpuQuantum, memPartitions, memProcesses, pagingFrames, pagingRefStr, reducedMotion, recordExecution]
   );
 
   // Respect ?domain= deep link and auto-run on initial WASM readiness
@@ -328,7 +308,6 @@ export function ComparisonLab() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Benchmark"
         title="Comparison Lab"
         description="Run all algorithms on identical datasets."
         actions={
@@ -343,8 +322,8 @@ export function ComparisonLab() {
 
       {wasmStatus === "error" && (
         <ErrorBanner
-          title="WebAssembly Engine Initialization Failed"
-          messages={[wasmError ?? "Unable to load /wasm/os_engine.wasm."]}
+          title="Simulation Engine Unavailable"
+          messages={[wasmError ?? "Unable to load the simulation engine. Please refresh or retry."]}
           onRetry={retryWasm}
         />
       )}
@@ -391,8 +370,12 @@ export function ComparisonLab() {
           disabled={wasmStatus !== "ready" || isRunning}
           onClick={() => void runComparison(domain)}
         >
+          {isRunning ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
           <Play className="h-4 w-4" aria-hidden="true" />
-          Run Identical-Dataset Benchmark
+        )}
+        Run Comparison
         </Button>
       </div>
 
@@ -663,12 +646,13 @@ export function ComparisonLab() {
           {/* Live Animated Benchmark Progress Strip */}
           {benchmarkProgress.length > 0 && (
             <div
-              className="rounded-lg border border-[#27364D] bg-[#0B1020] px-4 py-3 space-y-2.5"
+              ref={resultsRef}
+              className="scroll-mt-20 rounded-lg border border-[#27364D] bg-[#0B1020] px-4 py-3 space-y-2.5"
               aria-live="polite"
             >
               <div className="flex items-center justify-between text-[11px] font-mono">
                 <span className="uppercase tracking-wider text-[#9AAAC0]">
-                  {isRunning ? "Running C11 Benchmark Suite..." : "Benchmark Complete"}
+                  {isRunning ? "Comparing algorithms..." : "Comparison complete"}
                 </span>
                 <span className="text-[#55D6E8] tabular-nums">
                   {benchmarkProgress.filter((b) => b.state === "done").length}/{benchmarkProgress.length} completed

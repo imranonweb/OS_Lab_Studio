@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   GitCompareArrows,
+  Loader2,
   Play,
   Plus,
   RotateCcw,
@@ -15,7 +16,7 @@ import { runPagingSimulation } from "@/services/wasm/wasm-service";
 import { parseReferenceString, validatePagingInputs } from "@/lib/validators";
 import { buildPagingCsv } from "@/lib/exporters";
 import { useWasmEngine } from "@/hooks/use-wasm-engine";
-import { useLocalHistory } from "@/hooks/use-local-history";
+import { useScrollToResults } from "@/hooks/use-scroll-to-results";
 import { cn, formatPercent } from "@/lib/utils";
 import type { PagingAlgorithmId, PagingSimulationResult } from "@/types/simulation";
 import {
@@ -40,7 +41,6 @@ export function PagingSimulator() {
   const searchParams = useSearchParams();
   const presetParam = searchParams?.get("preset") ?? null;
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
-  const { addEntry } = useLocalHistory();
 
   const [algorithm, setAlgorithm] = useState<PagingAlgorithmId>("fifo");
   const [numFrames, setNumFrames] = useState<number>(PAGING_PRESETS[0].frames);
@@ -50,6 +50,8 @@ export function PagingSimulator() {
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runToken, setRunToken] = useState(0);
+  const [scrollToken, setScrollToken] = useState(0);
+  const resultsRef = useScrollToResults(scrollToken);
 
   const parsedPreview = parseReferenceString(refInput);
 
@@ -58,8 +60,7 @@ export function PagingSimulator() {
       algo: PagingAlgorithmId,
       frames: number,
       rawRefStr: string,
-      saveHistory = true,
-      autoPlay = true
+      userInitiated = true
     ) => {
       const parsed = parseReferenceString(rawRefStr);
       if (parsed.error) {
@@ -79,18 +80,11 @@ export function PagingSimulator() {
       try {
         const simResult = await runPagingSimulation(algo, frames, parsed.refs);
         setResult(simResult);
-        if (autoPlay) {
-          setRunToken((t) => t + 1);
+        setRunToken((t) => t + 1);
+        if (userInitiated) {
+          setScrollToken((t) => t + 1);
         }
         recordExecution(simResult.executionMs);
-        if (saveHistory) {
-          addEntry({
-            module: "paging",
-            algorithmLabel: `PAGE · ${PAGING_ALGO_META[algo].label}`,
-            summaryText: `${simResult.summary.pageFaults} faults / ${simResult.summary.totalReferences} refs (${frames}F)`,
-            href: "/paging/",
-          });
-        }
       } catch (err) {
         setResult(null);
         setErrors([err instanceof Error ? err.message : "Failed to execute C paging simulation."]);
@@ -98,7 +92,7 @@ export function PagingSimulator() {
         setIsRunning(false);
       }
     },
-    [recordExecution, addEntry]
+    [recordExecution]
   );
 
   useEffect(() => {
@@ -150,7 +144,6 @@ export function PagingSimulator() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Module 03"
         title="Page Replacement"
         description="FIFO, LRU, and Optimal step-by-step frame playback."
         actions={
@@ -173,8 +166,8 @@ export function PagingSimulator() {
 
       {wasmStatus === "error" && (
         <ErrorBanner
-          title="WebAssembly Engine Initialization Failed"
-          messages={[wasmError ?? "Unable to load /wasm/os_engine.wasm."]}
+          title="Simulation Engine Unavailable"
+          messages={[wasmError ?? "Unable to load the simulation engine. Please refresh or retry."]}
           onRetry={retryWasm}
         />
       )}
@@ -256,8 +249,12 @@ export function PagingSimulator() {
                 disabled={wasmStatus !== "ready" || isRunning}
                 onClick={() => void executeSimulation(algorithm, numFrames, refInput)}
               >
+                {isRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
                 <Play className="h-4 w-4" aria-hidden="true" />
-                Run Simulation
+              )}
+              Run Simulation
               </Button>
             </div>
           </div>
@@ -327,7 +324,7 @@ export function PagingSimulator() {
           <div className="flex flex-wrap items-center gap-2 border-t border-[#27364D]/70 pt-3">
             <span className="inline-flex items-center gap-1 text-xs text-[#9AAAC0] mr-1">
               <Sparkles className="h-3.5 w-3.5 text-[#4ADEB3]" aria-hidden="true" />
-              Datasets:
+              Examples:
             </span>
             {PAGING_PRESETS.map((preset) => (
               <button
@@ -350,7 +347,22 @@ export function PagingSimulator() {
       {wasmStatus === "loading" ? (
         <LoadingPanel />
       ) : result ? (
-        <div className="space-y-6">
+        <div ref={resultsRef} className="space-y-6 scroll-mt-20">
+          <Card>
+            <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Step-by-Step Frame Execution</CardTitle>
+                <CardDescription>Step through each frame change.</CardDescription>
+              </div>
+              <Badge variant="green" className="font-mono text-[10px] self-start sm:self-auto">
+                {PAGING_ALGO_META[result.algorithm].label}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <PageFrameVisualizer result={result} autoPlayKey={runToken} />
+            </CardContent>
+          </Card>
+
           <div key={`page-kpi-${runToken}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 animate-os-metric-pop">
             <MetricCard
               label="Total References"
@@ -383,21 +395,6 @@ export function PagingSimulator() {
               tone="amber"
             />
           </div>
-
-          <Card>
-            <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle>Step-by-Step Frame Execution</CardTitle>
-                <CardDescription>Recorded directly by the C11 engine.</CardDescription>
-              </div>
-              <Badge variant="green" className="font-mono text-[10px] self-start sm:self-auto">
-                {PAGING_ALGO_META[result.algorithm].label} · {result.executionMs.toFixed(2)} ms
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              <PageFrameVisualizer result={result} autoPlayKey={runToken} />
-            </CardContent>
-          </Card>
         </div>
       ) : null}
 

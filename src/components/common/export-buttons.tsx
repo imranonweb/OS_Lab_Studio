@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileJson, FileSpreadsheet } from "lucide-react";
+import { FileJson, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { triggerFileDownload } from "@/lib/exporters";
 
@@ -53,5 +53,3 @@ export function ExportButtons({
     </div>
   );
 }
-
-export { Download };

@@ -28,21 +28,18 @@ export const NAV_ITEMS: NavItem[] = [
     shortLabel: "CPU",
     href: "/cpu/",
     icon: Cpu,
-    badge: "4",
   },
   {
     label: "Memory Management",
     shortLabel: "Memory",
     href: "/memory/",
     icon: MemoryStick,
-    badge: "3",
   },
   {
     label: "Page Replacement",
     shortLabel: "Paging",
     href: "/paging/",
     icon: Layers,
-    badge: "3",
   },
   {
     label: "Comparison Lab",
@@ -51,8 +48,8 @@ export const NAV_ITEMS: NavItem[] = [
     icon: GitCompareArrows,
   },
   {
-    label: "Architecture & Docs",
-    shortLabel: "Docs",
+    label: "About",
+    shortLabel: "About",
     href: "/about/",
     icon: BookOpen,
   },

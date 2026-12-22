@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   GitCompareArrows,
+  Loader2,
   Play,
   Plus,
   RotateCcw,
@@ -17,7 +18,7 @@ import { runMemorySimulation } from "@/services/wasm/wasm-service";
 import { validateMemoryInputs } from "@/lib/validators";
 import { buildMemoryCsv } from "@/lib/exporters";
 import { useWasmEngine } from "@/hooks/use-wasm-engine";
-import { useLocalHistory } from "@/hooks/use-local-history";
+import { useScrollToResults } from "@/hooks/use-scroll-to-results";
 import { cn, formatPercent } from "@/lib/utils";
 import type { MemoryAlgorithmId, MemorySimulationResult } from "@/types/simulation";
 import {
@@ -42,7 +43,6 @@ export function MemorySimulator() {
   const searchParams = useSearchParams();
   const presetParam = searchParams?.get("preset") ?? null;
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
-  const { addEntry } = useLocalHistory();
 
   const [algorithm, setAlgorithm] = useState<MemoryAlgorithmId>("first_fit");
   const [partitions, setPartitions] = useState<number[]>(MEMORY_PRESETS[0].partitions);
@@ -51,6 +51,8 @@ export function MemorySimulator() {
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runToken, setRunToken] = useState(0);
+  const [scrollToken, setScrollToken] = useState(0);
+  const resultsRef = useScrollToResults(scrollToken);
   const [activeProcIdx, setActiveProcIdx] = useState<number | null>(null);
 
   const executeSimulation = useCallback(
@@ -58,8 +60,7 @@ export function MemorySimulator() {
       algo: MemoryAlgorithmId,
       parts: number[],
       procs: number[],
-      saveHistory = true,
-      autoPlay = true
+      userInitiated = true
     ) => {
       const validation = validateMemoryInputs(parts, procs);
       if (!validation.valid) {
@@ -73,18 +74,11 @@ export function MemorySimulator() {
       try {
         const simResult = await runMemorySimulation(algo, parts, procs);
         setResult(simResult);
-        if (autoPlay) {
-          setRunToken((t) => t + 1);
+        setRunToken((t) => t + 1);
+        if (userInitiated) {
+          setScrollToken((t) => t + 1);
         }
         recordExecution(simResult.executionMs);
-        if (saveHistory) {
-          addEntry({
-            module: "memory",
-            algorithmLabel: `MEM · ${MEMORY_ALGO_META[algo].label}`,
-            summaryText: `${simResult.summary.allocatedCount}/${procs.length} allocated · Frag ${simResult.summary.totalInternalFragmentation} KB`,
-            href: "/memory/",
-          });
-        }
       } catch (err) {
         setResult(null);
         setErrors([err instanceof Error ? err.message : "Failed to execute C memory simulation."]);
@@ -92,7 +86,7 @@ export function MemorySimulator() {
         setIsRunning(false);
       }
     },
-    [recordExecution, addEntry]
+    [recordExecution]
   );
 
   useEffect(() => {
@@ -124,7 +118,6 @@ export function MemorySimulator() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Module 02"
         title="Memory Management"
         description="Fixed-partition First Fit, Best Fit, and Worst Fit."
         actions={
@@ -147,8 +140,8 @@ export function MemorySimulator() {
 
       {wasmStatus === "error" && (
         <ErrorBanner
-          title="WebAssembly Engine Initialization Failed"
-          messages={[wasmError ?? "Unable to load /wasm/os_engine.wasm."]}
+          title="Simulation Engine Unavailable"
+          messages={[wasmError ?? "Unable to load the simulation engine. Please refresh or retry."]}
           onRetry={retryWasm}
         />
       )}
@@ -211,8 +204,12 @@ export function MemorySimulator() {
                 disabled={wasmStatus !== "ready" || isRunning}
                 onClick={() => void executeSimulation(algorithm, partitions, processes)}
               >
+                {isRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
                 <Play className="h-4 w-4" aria-hidden="true" />
-                Run Allocation
+              )}
+              Run Allocation
               </Button>
             </div>
           </div>
@@ -220,7 +217,7 @@ export function MemorySimulator() {
           <div className="flex flex-wrap items-center gap-2 border-t border-[#27364D]/70 pt-3">
             <span className="inline-flex items-center gap-1 text-xs text-[#9AAAC0] mr-1">
               <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-              Datasets:
+              Examples:
             </span>
             {MEMORY_PRESETS.map((preset) => (
               <button
@@ -348,7 +345,26 @@ export function MemorySimulator() {
       {wasmStatus === "loading" ? (
         <LoadingPanel />
       ) : result ? (
-        <div className="space-y-6">
+        <div ref={resultsRef} className="space-y-6 scroll-mt-20">
+          <Card>
+            <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Visual Memory Partition Map</CardTitle>
+                <CardDescription>Fixed partitions · internal fragmentation only.</CardDescription>
+              </div>
+              <Badge variant="violet" className="font-mono text-[10px] self-start sm:self-auto">
+                {MEMORY_ALGO_META[result.algorithm].label}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <MemoryMap
+                result={result}
+                autoPlayKey={runToken}
+                onActiveProcessChange={setActiveProcIdx}
+              />
+            </CardContent>
+          </Card>
+
           <div key={`mem-kpi-${runToken}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 animate-os-metric-pop">
             <MetricCard
               label="Allocated"
@@ -382,32 +398,10 @@ export function MemorySimulator() {
             />
           </div>
 
-          <Card>
-            <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle>Visual Memory Partition Map</CardTitle>
-                <CardDescription>Fixed partitions · internal fragmentation only.</CardDescription>
-              </div>
-              <Badge variant="violet" className="font-mono text-[10px] self-start sm:self-auto">
-                {MEMORY_ALGO_META[result.algorithm].label} · {result.executionMs.toFixed(2)} ms
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              <MemoryMap
-                result={result}
-                autoPlayKey={runToken}
-                onActiveProcessChange={setActiveProcIdx}
-              />
-            </CardContent>
-          </Card>
-
           {/* Allocation Details Table */}
           <Card>
             <CardHeader>
               <CardTitle>Process Allocation Breakdown</CardTitle>
-              <CardDescription>
-                Decision record returned directly from <code className="font-mono">engine/src/memory/{result.algorithm}.c</code>.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">

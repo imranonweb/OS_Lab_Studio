@@ -41,7 +41,7 @@ export function ErrorBanner({
   );
 }
 
-export function LoadingPanel({ message = "Initializing C11 WebAssembly engine..." }: { message?: string }) {
+export function LoadingPanel({ message = "Starting simulator..." }: { message?: string }) {
   return (
     <div
       role="status"

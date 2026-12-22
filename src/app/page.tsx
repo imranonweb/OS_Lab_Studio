@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Binary,
   BookOpen,
   Cpu,
   GitCompareArrows,
@@ -12,7 +11,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RecentRunsPanel } from "@/components/dashboard/recent-runs";
 
 const PRESET_CHIPS = [
   { label: "Convoy Effect", tag: "CPU", href: "/cpu/?preset=convoy" },
@@ -44,10 +42,10 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               <Badge variant="cyan" className="rounded-full px-3 py-1 font-mono text-[11px]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#55D6E8] animate-pulse" aria-hidden="true" />
-                C11 → WebAssembly
+                Runs in your browser
               </Badge>
               <Badge variant="muted" className="rounded-full px-3 py-1 font-mono text-[11px]">
-                10 Algorithms
+                10 algorithms
               </Badge>
             </div>
 
@@ -91,7 +89,7 @@ export default function HomePage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#4ADEB3]/70" />
               </div>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[#9AAAC0]">
-                os_engine.wasm
+                Live preview
               </span>
             </div>
 
@@ -393,10 +391,10 @@ export default function HomePage() {
         </Link>
 
         {/* BENTO 5: Quick Experiments (4-col) */}
-        <div className="rounded-xl border border-[#27364D] bg-[#111A2E] p-5 md:col-span-4 space-y-3">
+        <div className="rounded-xl border border-[#27364D] bg-[#111A2E] p-5 md:col-span-6 space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9AAAC0]">
             <Sparkles className="h-3.5 w-3.5 text-[#FBBF63]" aria-hidden="true" />
-            Quick Presets
+            Try an example
           </div>
           <div className="grid grid-cols-1 gap-1.5">
             {PRESET_CHIPS.map((preset) => (
@@ -414,69 +412,31 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* BENTO 6: WASM Pipeline (4-col) */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#27364D] bg-[#111A2E] p-5 md:col-span-4 gap-4">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9AAAC0]">
-              <Binary className="h-3.5 w-3.5 text-[#55D6E8]" aria-hidden="true" />
-              Engine Pipeline
-            </span>
-            <Badge variant="green" className="font-mono text-[10px]">0 JS Math</Badge>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#27364D] bg-[#0B1020] p-4 font-mono text-xs">
-            <div className="rounded border border-[#55D6E8]/40 bg-[#55D6E8]/10 px-2.5 py-1.5 text-[#55D6E8] font-semibold">
-              C11
-            </div>
-            <ArrowRight className="h-3.5 w-3.5 text-[#9AAAC0]" aria-hidden="true" />
-            <div className="rounded border border-[#A78BFA]/40 bg-[#A78BFA]/10 px-2.5 py-1.5 text-[#A78BFA] font-semibold">
-              emcc
-            </div>
-            <ArrowRight className="h-3.5 w-3.5 text-[#9AAAC0]" aria-hidden="true" />
-            <div className="rounded border border-[#4ADEB3]/40 bg-[#4ADEB3]/10 px-2.5 py-1.5 text-[#4ADEB3] font-semibold">
-              WASM
-            </div>
-          </div>
-
-          <p className="font-mono text-[11px] text-[#9AAAC0]">
-            Native GCC parity verified across all 10 algorithms.
-          </p>
-        </div>
-
         {/* BENTO 7: Architecture & Docs (4-col) */}
         <Link
           href="/about/"
-          className="group flex flex-col justify-between rounded-xl border border-[#27364D] bg-[#111A2E] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#55D6E8]/50 md:col-span-4 gap-4"
+          className="group flex flex-col justify-between rounded-xl border border-[#27364D] bg-[#111A2E] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#55D6E8]/50 md:col-span-6 gap-4"
         >
           <div className="flex items-start justify-between">
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9AAAC0]">
               <BookOpen className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
-              Docs &amp; Specs
+              About
             </span>
             <ArrowUpRight className="h-4 w-4 text-[#9AAAC0] group-hover:text-[#55D6E8]" aria-hidden="true" />
           </div>
 
           <div>
             <div className="text-base font-semibold text-[#EAF0F8] group-hover:text-[#55D6E8] transition-colors">
-              Architecture &amp; ABI
+              How it works
             </div>
             <p className="mt-1 text-xs text-[#9AAAC0]">
-              Memory layout, formulas &amp; scope.
+              Algorithms, formulas and limits.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-            {["Next.js", "TypeScript", "Tailwind", "Recharts"].map((t) => (
-              <span key={t} className="rounded border border-[#27364D] bg-[#0B1020] px-2 py-0.5 text-[#9AAAC0]">
-                {t}
-              </span>
-            ))}
-          </div>
         </Link>
       </section>
 
-      {/* Optional Local History Strip (only appears after user runs simulations) */}
-      <RecentRunsPanel />
     </div>
   );
 }
