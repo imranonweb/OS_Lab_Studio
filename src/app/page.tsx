@@ -434,6 +434,21 @@ export default function HomePage() {
             </p>
           </div>
 
+          <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
+            <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2 text-center">
+              <div className="text-[#38BDF8] font-semibold">4</div>
+              <div className="mt-0.5 text-[10px] text-[#A1A1AA]">CPU</div>
+            </div>
+            <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2 text-center">
+              <div className="text-[#A78BFA] font-semibold">3</div>
+              <div className="mt-0.5 text-[10px] text-[#A1A1AA]">Memory</div>
+            </div>
+            <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2 text-center">
+              <div className="text-[#34D399] font-semibold">3</div>
+              <div className="mt-0.5 text-[10px] text-[#A1A1AA]">Paging</div>
+            </div>
+          </div>
+
         </Link>
       </section>
 

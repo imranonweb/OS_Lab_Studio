@@ -212,28 +212,33 @@ export function GanttChart({
         </div>
 
         {/* Live Telemetry Readout */}
-        <div className="flex flex-wrap items-center gap-3 font-mono text-xs" aria-live="polite">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs" aria-live="polite">
           <span className="text-[#A1A1AA]">
             Segment{" "}
             <strong className="text-[#FAFAFA] tabular-nums">
               {visibleCount}/{totalSegments}
             </strong>
           </span>
-          <span className="text-[#27272A]">|</span>
+          <span className="hidden sm:inline text-[#27272A]" aria-hidden="true">|</span>
           <span className="text-[#A1A1AA]">
             Clock <strong className="text-[#38BDF8] tabular-nums">t = {currentTime}</strong>
           </span>
           {inspectedSegment && (
             <>
-              <span className="text-[#27272A]">|</span>
+              <span className="hidden sm:inline text-[#27272A]" aria-hidden="true">|</span>
               <span className="inline-flex items-center gap-1.5">
                 <Activity
                   className={cn(
                     "h-3.5 w-3.5 text-[#34D399]",
-                    isPlaying && "animate-pulse"
+                    hoveredIdx === null && isPlaying && "animate-pulse"
                   )}
                   aria-hidden="true"
                 />
+                {hoveredIdx !== null && (
+                  <span className="rounded bg-[#18181B] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                    Hover
+                  </span>
+                )}
                 {inspectedSegment.isIdle ? (
                   <span className="text-[#A1A1AA]">
                     CPU IDLE [{inspectedSegment.startTime}→{inspectedSegment.endTime}]
@@ -261,8 +266,8 @@ export function GanttChart({
       {/* Scrollable Scaled Gantt Track */}
       <div className="overflow-x-auto pb-2">
         <div
-          className="relative"
-          style={{ minWidth: `${Math.max(560, totalSegments * 64)}px` }}
+          className="relative px-1"
+          style={{ minWidth: `${Math.max(520, totalSegments * 58)}px` }}
         >
           {/* Execution Blocks */}
           <div
@@ -349,14 +354,16 @@ export function GanttChart({
           <div className="relative mt-1.5 flex h-5 w-full font-mono text-[10px] text-[#A1A1AA] tabular-nums">
             <span className="absolute left-0">0</span>
             {result.segments.map((seg, idx) => {
+              const isLast = idx === result.segments.length - 1;
               const leftPct = (seg.endTime / makespan) * 100;
               const isPastOrCurrent = idx < visibleCount;
               return (
                 <span
                   key={`tick-${idx}`}
-                  style={{ left: `${leftPct}%` }}
+                  style={isLast ? { right: 0 } : { left: `${leftPct}%` }}
                   className={cn(
-                    "absolute -translate-x-1/2 transition-colors duration-200",
+                    "absolute transition-colors duration-200 whitespace-nowrap",
+                    !isLast && "-translate-x-1/2",
                     idx === visibleCount - 1
                       ? "text-[#38BDF8] font-semibold"
                       : isPastOrCurrent

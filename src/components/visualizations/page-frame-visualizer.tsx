@@ -292,7 +292,7 @@ export function PageFrameVisualizer({
 
         {/* Visual Frame Slots */}
         <div className="rounded-lg border border-[#27272A] bg-[#09090B] p-4">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
               Physical Memory Frames ({result.numFrames} slots)
             </span>
@@ -301,7 +301,18 @@ export function PageFrameVisualizer({
             </span>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div
+            className={cn(
+              "grid gap-2.5",
+              result.numFrames === 1
+                ? "grid-cols-1"
+                : result.numFrames === 2
+                  ? "grid-cols-1 sm:grid-cols-2"
+                  : result.numFrames === 3
+                    ? "grid-cols-1 sm:grid-cols-3"
+                    : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+            )}
+          >
             {currentStep.frames.map((pageVal, fIdx) => {
               const isTarget = fIdx === currentStep.targetFrame;
               const isEmpty = pageVal < 0;
@@ -309,7 +320,7 @@ export function PageFrameVisualizer({
                 <div
                   key={`${fIdx}-${isTarget ? `${activeStepIdx}-${autoPlayKey}` : "static"}`}
                   className={cn(
-                    "relative flex flex-col justify-between rounded-md border p-3 transition-all duration-200",
+                    "relative flex min-w-0 flex-col justify-between rounded-md border p-3 transition-all duration-200",
                     isTarget && currentStep.isHit
                       ? "border-[#34D399] bg-[#34D399]/12 animate-os-page-hit"
                       : isTarget && !currentStep.isHit
@@ -319,12 +330,12 @@ export function PageFrameVisualizer({
                         : "border-[#27272A] bg-[#111114]"
                   )}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
-                    <span>Frame {fIdx + 1}</span>
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
+                    <span className="shrink-0">Frame {fIdx + 1}</span>
                     {isTarget && (
                       <span
                         className={cn(
-                          "font-semibold",
+                          "truncate font-semibold",
                           currentStep.isHit
                             ? "text-[#34D399]"
                             : currentStep.replacedPage >= 0
@@ -357,11 +368,11 @@ export function PageFrameVisualizer({
 
       {/* Full Frame-by-Frame Execution Matrix (click any step to inspect) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between text-xs text-[#A1A1AA]">
           <span className="font-semibold uppercase tracking-wider text-[11px]">
             Frame-by-Frame Execution Matrix
           </span>
-          <span className="text-[11px]">Click any column to jump playback to that step</span>
+          <span className="text-[11px]">Click any column to jump playback</span>
         </div>
 
         <div className="overflow-x-auto rounded-lg border border-[#27272A] bg-[#09090B]">

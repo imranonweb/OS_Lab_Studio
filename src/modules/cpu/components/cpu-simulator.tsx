@@ -373,7 +373,7 @@ export function CpuSimulator() {
                             min={0}
                             value={proc.pid}
                             onChange={(e) => handleUpdateField(idx, "pid", e.target.value)}
-                            className="h-8 w-20 font-mono-num"
+                            className="h-8 w-full max-w-[120px] font-mono-num"
                           />
                         </div>
                       </td>
@@ -385,7 +385,7 @@ export function CpuSimulator() {
                           max={10000}
                           value={proc.arrivalTime}
                           onChange={(e) => handleUpdateField(idx, "arrivalTime", e.target.value)}
-                          className="h-8 w-28 font-mono-num"
+                          className="h-8 w-full max-w-[140px] font-mono-num"
                         />
                       </td>
                       <td className="px-4 py-2">
@@ -396,7 +396,7 @@ export function CpuSimulator() {
                           max={1000}
                           value={proc.burstTime}
                           onChange={(e) => handleUpdateField(idx, "burstTime", e.target.value)}
-                          className="h-8 w-28 font-mono-num"
+                          className="h-8 w-full max-w-[140px] font-mono-num"
                         />
                       </td>
                       <td className="px-4 py-2">
@@ -407,7 +407,7 @@ export function CpuSimulator() {
                           max={1000}
                           value={proc.priority}
                           onChange={(e) => handleUpdateField(idx, "priority", e.target.value)}
-                          className="h-8 w-28 font-mono-num"
+                          className="h-8 w-full max-w-[140px] font-mono-num"
                         />
                       </td>
                       <td className="px-4 py-2 text-right">

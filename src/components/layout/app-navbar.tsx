@@ -62,20 +62,20 @@ export function AppNavbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#27272A]/80 bg-[#09090B]/80 backdrop-blur-lg">
-      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         {/* Left: Brand Logo */}
         <Link
           href="/"
-          className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+          className="justify-self-start rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
           aria-label="OS Lab Studio Home"
         >
           <BrandLogo />
         </Link>
 
-        {/* Center: Clean Desktop Pill Navigation */}
+        {/* Center: True-centered Desktop Pill Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-1 rounded-full border border-[#27272A] bg-[#0D0D10]/90 p-1"
+          className="hidden justify-self-center md:flex items-center gap-1 rounded-full border border-[#27272A] bg-[#0D0D10]/90 p-1"
         >
           {NAV_ITEMS.map((item) => {
             const active = isRouteActive(pathname, item.href);
@@ -97,8 +97,8 @@ export function AppNavbar() {
           })}
         </nav>
 
-        {/* Right: Engine Pill + Hamburger Toggle */}
-        <div className="flex items-center gap-2.5">
+        {/* Right: Symmetrical slot (Engine Status when loading/error + Mobile Hamburger) */}
+        <div className="flex items-center justify-self-end gap-2.5">
           <div className="hidden sm:block">{statusPill}</div>
 
           <button

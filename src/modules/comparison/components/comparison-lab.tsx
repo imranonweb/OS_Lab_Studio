@@ -464,7 +464,7 @@ export function ComparisonLab() {
                               prev.map((x, i) => (i === idx ? { ...x, arrivalTime: Number(e.target.value) } : x))
                             )
                           }
-                          className="h-7 w-24 font-mono-num"
+                          className="h-8 w-full max-w-[140px] font-mono-num"
                         />
                       </td>
                       <td className="py-1.5 pr-3">
@@ -478,7 +478,7 @@ export function ComparisonLab() {
                               prev.map((x, i) => (i === idx ? { ...x, burstTime: Number(e.target.value) } : x))
                             )
                           }
-                          className="h-7 w-24 font-mono-num"
+                          className="h-8 w-full max-w-[140px] font-mono-num"
                         />
                       </td>
                       <td className="py-1.5 pr-3">
@@ -492,7 +492,7 @@ export function ComparisonLab() {
                               prev.map((x, i) => (i === idx ? { ...x, priority: Number(e.target.value) } : x))
                             )
                           }
-                          className="h-7 w-24 font-mono-num"
+                          className="h-8 w-full max-w-[140px] font-mono-num"
                         />
                       </td>
                       <td className="py-1.5 text-right">
@@ -837,7 +837,7 @@ export function ComparisonLab() {
 
               <TradeoffCard
                 title="CPU Scheduling Trade-Off Analysis"
-                body={`No single scheduler is universally optimal: SJF optimizes average waiting time (${formatNumber(cpuLeaders.minWt)}) when burst lengths are known, but risks starving long jobs. Round Robin prioritizes interactive responsiveness (${cpuLeaders.rt.join("/")} led response time at ${formatNumber(cpuLeaders.minRt)}), while Priority respects urgency classes at the cost of potential low-priority starvation.`}
+                body={`No single scheduler is universally optimal: on this dataset, ${cpuLeaders.wt.join("/")} achieved the lowest average waiting time (${formatNumber(cpuLeaders.minWt)}) and ${cpuLeaders.rt.join("/")} achieved the lowest average response time (${formatNumber(cpuLeaders.minRt)}). Non-preemptive SJF favors short jobs when bursts are known, Priority enforces urgency classes (risking low-priority starvation), and Round Robin shares time slices fairly to prevent long bursts from blocking short ones.`}
               />
             </div>
           )}

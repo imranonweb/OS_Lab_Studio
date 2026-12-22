@@ -371,13 +371,13 @@ export function PagingSimulator() {
               tone="blue"
             />
             <MetricCard
-              label="Page Hits"
+              label="Total Page Hits"
               value={String(result.summary.pageHits)}
               sublabel="already in memory"
               tone="green"
             />
             <MetricCard
-              label="Page Faults"
+              label="Total Page Faults"
               value={String(result.summary.pageFaults)}
               sublabel="loads + evictions"
               tone="coral"

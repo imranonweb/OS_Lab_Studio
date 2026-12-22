@@ -366,7 +366,7 @@ export function MemoryMap({
                           )}
                           title={`Internal fragmentation: ${part.displayFrag} KB unused inside Partition #${part.partitionIndex + 1}`}
                         >
-                          <span className="font-mono text-[10px] font-medium text-[#FBBF24] truncate">
+                          <span className="truncate rounded border border-[#FBBF24]/30 bg-[#09090B]/85 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#FBBF24]">
                             +{part.displayFrag} KB
                           </span>
                         </div>
@@ -387,7 +387,11 @@ export function MemoryMap({
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 border-t border-[#27272A]/70 pt-3 text-xs text-[#A1A1AA]">
         <div className="flex items-center gap-2">
-          <span className="h-3 w-4 rounded-sm border border-[#38BDF8]/60 bg-[#38BDF8]/20" aria-hidden="true" />
+          <span className="flex h-3 w-5 overflow-hidden rounded-sm border border-[#27272A]" aria-hidden="true">
+            <span className="h-full flex-1 bg-[#38BDF8]/70" />
+            <span className="h-full flex-1 bg-[#A78BFA]/70" />
+            <span className="h-full flex-1 bg-[#34D399]/70" />
+          </span>
           <span>Allocated Process Space</span>
         </div>
         <div className="flex items-center gap-2">
