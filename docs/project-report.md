@@ -19,7 +19,7 @@ Students learning Operating Systems often face two disconnected experiences:
 OS Lab Studio follows a strict four-layer design (detailed in `docs/architecture.md`):
 1. **C11 Algorithm Engine (`engine/`):** Stateless, deterministic implementations with input bounds and buffer-capacity validation.
 2. **WebAssembly ABI Bridge (`wasm/bridge.c` & `src/services/wasm/`):** Flat typed-array ABI (`HEAP32`/`HEAPF64`) with deterministic `try/finally` memory release (`WasmArena`) and live view re-acquisition across memory growth.
-3. **Application Services (`src/lib/`, `src/hooks/`):** Input validation, curated OS lab presets, CSV/JSON exporters, and optional local-storage run history.
+3. **Application Services (`src/lib/`, `src/hooks/`):** Input validation, curated OS lab presets, CSV/JSON exporters, and playback/scroll hooks.
 4. **Presentation Layer (`src/app/`, `src/components/`, `src/modules/`):** Static-exported Next.js App Router UI with Tailwind CSS v4, custom SVG/CSS instruments, and Recharts comparison graphs.
 
 ## 5. Technology Stack

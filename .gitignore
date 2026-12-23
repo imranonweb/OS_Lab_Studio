@@ -3,24 +3,44 @@ node_modules/
 .pnp
 .pnp.js
 
-# Next.js
+# Next.js & Deployment
 .next/
 out/
+.vercel/
+.turbo/
+.eslintcache
 *.tsbuildinfo
 
-# Native C build artifacts
+# Native C / CMake build artifacts
 build/
+cmake-build-*/
 *.exe
 *.o
+*.obj
 *.a
+*.lib
+*.so
+*.dylib
+*.pdb
+*.dSYM/
 
 # Testing
 coverage/
 
-# Environment & OS
+# Environment, Secrets & Logs
 .env
 .env.local
 .env.*.local
+*.pem
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.vscode/
+.idea/
+*.swp
+*~
 .DS_Store
 Thumbs.db
-*.log

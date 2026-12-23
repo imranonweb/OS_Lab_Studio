@@ -38,7 +38,7 @@ flowchart LR
 ### Layer 2 — Application Services (`src/lib/`, `src/hooks/`)
 - UX input validation (`src/lib/validators.ts`) mirroring C engine limits.
 - Real-output CSV and JSON exporters (`src/lib/exporters.ts`).
-- Optional browser `localStorage` recent-run history (`src/hooks/use-local-history.ts`).
+- Reduced-motion detection and smooth scroll-to-animation hooks (`src/hooks/`).
 
 ### Layer 1 — Next.js Presentation (`src/app/`, `src/components/`, `src/modules/`)
 - Configured with `output: "export"` and `trailingSlash: true` for zero-backend static deployment on Vercel.
