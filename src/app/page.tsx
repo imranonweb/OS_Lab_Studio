@@ -427,10 +427,10 @@ export default function HomePage() {
 
           <div>
             <div className="text-base font-semibold text-[#FAFAFA] group-hover:text-[#38BDF8] transition-colors">
-              How it works
+              What it does
             </div>
             <p className="mt-1 text-xs text-[#A1A1AA]">
-              Algorithms, formulas and limits.
+              Explore all four simulator products and capabilities.
             </p>
           </div>
 

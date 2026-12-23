@@ -30,7 +30,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { AlgorithmInfoCard } from "@/components/common/algorithm-info";
 import { ExportButtons } from "@/components/common/export-buttons";
-import { ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
+import { EmptyResultState, ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
 import { MemoryMap } from "@/components/visualizations/memory-map";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -89,30 +89,24 @@ export function MemorySimulator() {
     [recordExecution]
   );
 
+  // Apply optional ?preset= deep link without auto-running the simulation
   useEffect(() => {
-    if (wasmStatus !== "ready") return;
-    const matched = presetParam
-      ? MEMORY_PRESETS.find((p) => p.id === presetParam)
-      : undefined;
-
-    if (matched) {
-      setPartitions([...matched.partitions]);
-      setProcesses([...matched.processes]);
-      void executeSimulation(algorithm, matched.partitions, matched.processes, false);
-    } else if (!result) {
-      void executeSimulation(algorithm, partitions, processes, false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wasmStatus, presetParam]);
+    if (!presetParam) return;
+    const matched = MEMORY_PRESETS.find((p) => p.id === presetParam);
+    if (!matched) return;
+    setPartitions([...matched.partitions]);
+    setProcesses([...matched.processes]);
+    setResult(null);
+    setErrors([]);
+  }, [presetParam]);
 
   const handleLoadPreset = (presetId: string) => {
     const preset = MEMORY_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     setPartitions([...preset.partitions]);
     setProcesses([...preset.processes]);
-    if (wasmStatus === "ready") {
-      void executeSimulation(algorithm, preset.partitions, preset.processes);
-    }
+    setResult(null);
+    setErrors([]);
   };
 
   return (
@@ -169,9 +163,8 @@ export function MemorySimulator() {
                       aria-checked={selected}
                       onClick={() => {
                         setAlgorithm(algoId);
-                        if (wasmStatus === "ready" && partitions.length > 0 && processes.length > 0) {
-                          void executeSimulation(algoId, partitions, processes);
-                        }
+                        setResult(null);
+                        setErrors([]);
                       }}
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -467,7 +460,23 @@ export function MemorySimulator() {
             </CardContent>
           </Card>
         </div>
-      ) : null}
+      ) : (
+        <EmptyResultState
+          title={`Ready to run ${MEMORY_ALGO_META[algorithm].label}`}
+          description={`${partitions.length} partitions and ${processes.length} process requests configured. Click Run Allocation to animate placement.`}
+          action={
+            <Button
+              type="button"
+              variant="primary"
+              disabled={wasmStatus !== "ready" || isRunning}
+              onClick={() => void executeSimulation(algorithm, partitions, processes)}
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Run Allocation
+            </Button>
+          }
+        />
+      )}
 
       <AlgorithmInfoCard guide={MEMORY_ALGO_GUIDES[algorithm]} />
     </div>

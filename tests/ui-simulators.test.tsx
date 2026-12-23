@@ -33,7 +33,7 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
     });
   });
 
-  it("renders CPU Simulator, executes real FCFS and switches to Round Robin", async () => {
+  it("does not auto-run CPU Simulator until user clicks Run Simulation, and switches to Round Robin", async () => {
     const user = userEvent.setup();
     render(
       <WasmEngineProvider>
@@ -41,13 +41,20 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
       </WasmEngineProvider>
     );
 
+    // Must wait for explicit user click before rendering simulation results
+    expect(screen.queryByText("Execution Gantt Chart")).not.toBeInTheDocument();
+
+    const runButtons = screen.getAllByRole("button", { name: /Run Simulation/i });
+    await user.click(runButtons[0]);
+
     await waitFor(() => {
       expect(screen.getByText("Execution Gantt Chart")).toBeInTheDocument();
     });
 
-    // Switch to Round Robin and verify Time Quantum input appears
+    // Switch to Round Robin: shows Time Quantum input without auto-running
     await user.click(screen.getByRole("radio", { name: /Round Robin/i }));
     expect(screen.getByLabelText(/Time Quantum/i)).toBeInTheDocument();
+    expect(screen.queryByText("Execution Gantt Chart")).not.toBeInTheDocument();
 
     // Clear all processes and verify validation error on Run
     await user.click(screen.getByRole("button", { name: /Clear All/i }));
@@ -55,13 +62,17 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/Add at least one process/i);
   });
 
-  it("renders Memory Simulator and confirms Best Fit allocates all 4 Silberschatz processes", async () => {
+  it("does not auto-run Memory Simulator and confirms Best Fit allocates all 4 Silberschatz processes on Run", async () => {
     const user = userEvent.setup();
     render(
       <WasmEngineProvider>
         <MemorySimulator />
       </WasmEngineProvider>
     );
+
+    expect(screen.queryByText("Visual Memory Partition Map")).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: /Run Allocation/i })[0]);
 
     await waitFor(() => {
       expect(screen.getByText("Visual Memory Partition Map")).toBeInTheDocument();
@@ -70,21 +81,28 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
     // Default Silberschatz First Fit leaves 1 unallocated -> 3 / 4
     expect(screen.getByText("3 / 4")).toBeInTheDocument();
 
-    // Switch to Best Fit -> real C engine places all 4 / 4 with 433 KB internal fragmentation
+    // Switch to Best Fit and explicitly click Run Allocation -> 4 / 4 and 433 KB frag
     await user.click(screen.getByRole("radio", { name: /Best Fit/i }));
+    expect(screen.queryByText("Visual Memory Partition Map")).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: /Run Allocation/i })[0]);
     await waitFor(() => {
       expect(screen.getByText("4 / 4")).toBeInTheDocument();
       expect(screen.getByText("433 KB")).toBeInTheDocument();
     });
   });
 
-  it("renders Page Replacement Simulator, switches policies, and steps playback controls", async () => {
+  it("does not auto-run Page Replacement Simulator and steps playback controls after Run", async () => {
     const user = userEvent.setup();
     render(
       <WasmEngineProvider>
         <PagingSimulator />
       </WasmEngineProvider>
     );
+
+    expect(screen.queryByText("Step-by-Step Frame Execution")).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: /Run Simulation/i })[0]);
 
     // Classic Silberschatz 20-page trace, 3 frames: FIFO = 15 faults
     await waitFor(() => {
@@ -99,8 +117,11 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
     await user.click(screen.getByRole("button", { name: /Previous step/i }));
     expect(screen.getByText("1/20")).toBeInTheDocument();
 
-    // Switch to Optimal -> 9 faults
+    // Switch to Optimal and explicitly click Run Simulation -> 9 faults
     await user.click(screen.getByRole("radio", { name: /Optimal/i }));
+    expect(screen.queryByText("Step-by-Step Frame Execution")).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: /Run Simulation/i })[0]);
     await waitFor(() => {
       expect(screen.getByText("9/20")).toBeInTheDocument();
     });

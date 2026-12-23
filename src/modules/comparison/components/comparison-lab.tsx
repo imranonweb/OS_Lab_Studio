@@ -45,7 +45,7 @@ import { PAGING_ALGO_META, PAGING_PRESETS } from "@/modules/paging/data/paging-e
 import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { ExportButtons } from "@/components/common/export-buttons";
-import { ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
+import { EmptyResultState, ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
 import { ComparisonBarChart } from "@/components/visualizations/comparison-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -213,19 +213,12 @@ export function ComparisonLab() {
     [cpuProcesses, cpuQuantum, memPartitions, memProcesses, pagingFrames, pagingRefStr, reducedMotion, recordExecution]
   );
 
-  // Respect ?domain= deep link and auto-run on initial WASM readiness
+  // Respect ?domain= deep link without auto-running benchmarks
   useEffect(() => {
     if (domainParam === "cpu" || domainParam === "memory" || domainParam === "paging") {
       setDomain(domainParam);
     }
   }, [domainParam]);
-
-  useEffect(() => {
-    if (wasmStatus !== "ready") return;
-    if (domain === "cpu" && !cpuResults) void runComparison("cpu", false);
-    if (domain === "memory" && !memResults) void runComparison("memory", false);
-    if (domain === "paging" && !pagingResults) void runComparison("paging", false);
-  }, [wasmStatus, domain, cpuResults, memResults, pagingResults, runComparison]);
 
   // Metric-specific leaders (NEVER a fake universal score)
   const cpuLeaders = useMemo(() => {
@@ -430,6 +423,8 @@ export function ComparisonLab() {
                   onClick={() => {
                     setCpuProcesses(p.processes.map((x) => ({ ...x })));
                     setCpuQuantum(p.quantum);
+                    setCpuResults(null);
+                    setBenchmarkProgress([]);
                   }}
                   className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] cursor-pointer"
                 >
@@ -533,6 +528,8 @@ export function ComparisonLab() {
                   onClick={() => {
                     setMemPartitions([...p.partitions]);
                     setMemProcesses([...p.processes]);
+                    setMemResults(null);
+                    setBenchmarkProgress([]);
                   }}
                   className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] cursor-pointer"
                 >
@@ -600,6 +597,8 @@ export function ComparisonLab() {
                   onClick={() => {
                     setPagingFrames(p.frames);
                     setPagingRefStr(p.references.join(", "));
+                    setPagingResults(null);
+                    setBenchmarkProgress([]);
                   }}
                   className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA] cursor-pointer"
                 >
@@ -693,6 +692,34 @@ export function ComparisonLab() {
               </div>
             </div>
           )}
+
+          {/* Ready State before user clicks Run Comparison */}
+          {!isRunning &&
+            ((domain === "cpu" && !cpuResults) ||
+              (domain === "memory" && !memResults) ||
+              (domain === "paging" && !pagingResults)) && (
+              <EmptyResultState
+                title={`Ready to compare ${
+                  domain === "cpu"
+                    ? "CPU scheduling algorithms"
+                    : domain === "memory"
+                      ? "memory fit strategies"
+                      : "page replacement policies"
+                }`}
+                description="Review or edit the shared dataset above, then click Run Comparison to benchmark all algorithms side by side."
+                action={
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={wasmStatus !== "ready" || isRunning}
+                    onClick={() => void runComparison(domain)}
+                  >
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                    Run Comparison
+                  </Button>
+                }
+              />
+            )}
 
           {/* CPU Comparison Results */}
           {domain === "cpu" && cpuResults && cpuLeaders && (

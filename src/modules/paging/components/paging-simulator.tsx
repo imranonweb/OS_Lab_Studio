@@ -28,7 +28,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { AlgorithmInfoCard } from "@/components/common/algorithm-info";
 import { ExportButtons } from "@/components/common/export-buttons";
-import { ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
+import { EmptyResultState, ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
 import { PageFrameVisualizer } from "@/components/visualizations/page-frame-visualizer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -95,36 +95,29 @@ export function PagingSimulator() {
     [recordExecution]
   );
 
+  // Apply optional ?preset= deep link without auto-running the simulation
   useEffect(() => {
-    if (wasmStatus !== "ready") return;
-    const matched = presetParam
-      ? PAGING_PRESETS.find((p) => p.id === presetParam)
-      : undefined;
+    if (!presetParam) return;
+    const matched = PAGING_PRESETS.find((p) => p.id === presetParam);
+    if (!matched) return;
 
-    if (matched) {
-      const nextAlgo = matched.recommendedAlgo ?? algorithm;
-      const nextStr = matched.references.join(", ");
-      setAlgorithm(nextAlgo);
-      setNumFrames(matched.frames);
-      setRefInput(nextStr);
-      void executeSimulation(nextAlgo, matched.frames, nextStr, false);
-    } else if (!result) {
-      void executeSimulation(algorithm, numFrames, refInput, false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wasmStatus, presetParam]);
+    const nextAlgo = matched.recommendedAlgo ?? "fifo";
+    setAlgorithm(nextAlgo);
+    setNumFrames(matched.frames);
+    setRefInput(matched.references.join(", "));
+    setResult(null);
+    setErrors([]);
+  }, [presetParam]);
 
   const handleLoadPreset = (presetId: string) => {
     const preset = PAGING_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     const nextAlgo = preset.recommendedAlgo ?? algorithm;
-    const nextStr = preset.references.join(", ");
     setAlgorithm(nextAlgo);
     setNumFrames(preset.frames);
-    setRefInput(nextStr);
-    if (wasmStatus === "ready") {
-      void executeSimulation(nextAlgo, preset.frames, nextStr);
-    }
+    setRefInput(preset.references.join(", "));
+    setResult(null);
+    setErrors([]);
   };
 
   const handleAppendToken = () => {
@@ -195,9 +188,8 @@ export function PagingSimulator() {
                       aria-checked={selected}
                       onClick={() => {
                         setAlgorithm(algoId);
-                        if (wasmStatus === "ready") {
-                          void executeSimulation(algoId, numFrames, refInput);
-                        }
+                        setResult(null);
+                        setErrors([]);
                       }}
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -396,7 +388,23 @@ export function PagingSimulator() {
             />
           </div>
         </div>
-      ) : null}
+      ) : (
+        <EmptyResultState
+          title={`Ready to run ${PAGING_ALGO_META[algorithm].label}`}
+          description={`${numFrames} physical frames and ${parsedPreview.error ? "custom" : parsedPreview.refs.length} page references ready. Click Run Simulation to step through frames.`}
+          action={
+            <Button
+              type="button"
+              variant="primary"
+              disabled={wasmStatus !== "ready" || isRunning}
+              onClick={() => void executeSimulation(algorithm, numFrames, refInput)}
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Run Simulation
+            </Button>
+          }
+        />
+      )}
 
       <AlgorithmInfoCard guide={PAGING_ALGO_GUIDES[algorithm]} />
     </div>

@@ -94,24 +94,19 @@ export function CpuSimulator() {
     [recordExecution]
   );
 
-  // Handle optional ?preset= deep link and auto-run once WASM is ready
+  // Apply optional ?preset= deep link without auto-running the simulation
   useEffect(() => {
-    if (wasmStatus !== "ready") return;
-    const matched = presetParam
-      ? CPU_PRESETS.find((p) => p.id === presetParam)
-      : undefined;
+    if (!presetParam) return;
+    const matched = CPU_PRESETS.find((p) => p.id === presetParam);
+    if (!matched) return;
 
-    if (matched) {
-      const nextAlgo = matched.recommendedAlgo ?? algorithm;
-      setProcesses(matched.processes);
-      setQuantum(matched.quantum);
-      setAlgorithm(nextAlgo);
-      void executeSimulation(nextAlgo, matched.processes, matched.quantum, false);
-    } else if (!result) {
-      void executeSimulation(algorithm, processes, quantum, false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wasmStatus, presetParam]);
+    const nextAlgo = matched.recommendedAlgo ?? "fcfs";
+    setProcesses(matched.processes.map((p) => ({ ...p })));
+    setQuantum(matched.quantum);
+    setAlgorithm(nextAlgo);
+    setResult(null);
+    setErrors([]);
+  }, [presetParam]);
 
   const handleLoadPreset = (presetId: string) => {
     const preset = CPU_PRESETS.find((p) => p.id === presetId);
@@ -120,9 +115,8 @@ export function CpuSimulator() {
     setProcesses(preset.processes.map((p) => ({ ...p })));
     setQuantum(preset.quantum);
     setAlgorithm(nextAlgo);
-    if (wasmStatus === "ready") {
-      void executeSimulation(nextAlgo, preset.processes, preset.quantum);
-    }
+    setResult(null);
+    setErrors([]);
   };
 
   const handleAddProcess = () => {
@@ -220,9 +214,8 @@ export function CpuSimulator() {
                       aria-checked={selected}
                       onClick={() => {
                         setAlgorithm(algoId);
-                        if (wasmStatus === "ready" && processes.length > 0) {
-                          void executeSimulation(algoId, processes, quantum);
-                        }
+                        setResult(null);
+                        setErrors([]);
                       }}
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -546,6 +539,22 @@ export function CpuSimulator() {
             </CardContent>
           </Card>
         </div>
+      ) : processes.length > 0 ? (
+        <EmptyResultState
+          title={`Ready to run ${CPU_ALGO_META[algorithm].label}`}
+          description={`${processes.length} process${processes.length === 1 ? "" : "es"} configured${algorithm === "rr" ? ` with time quantum ${quantum}` : ""}. Click Run Simulation to animate the Gantt schedule.`}
+          action={
+            <Button
+              type="button"
+              variant="primary"
+              disabled={wasmStatus !== "ready" || isRunning}
+              onClick={() => void executeSimulation(algorithm, processes, quantum)}
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Run Simulation
+            </Button>
+          }
+        />
       ) : null}
 
       {/* Educational Explanation */}
