@@ -49,7 +49,21 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Execution Gantt Chart")).toBeInTheDocument();
+      expect(screen.getByText("Why This Happened")).toBeInTheDocument();
     });
+
+    // Step forward and back on Gantt chart and confirm Explanation Panel stays synchronized
+    expect(screen.getByText(/Segment 1 of 4/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Next Gantt segment/i }));
+    expect(screen.getByText(/Segment 2 of 4/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Previous Gantt segment/i }));
+    expect(screen.getByText(/Segment 1 of 4/i)).toBeInTheDocument();
+
+    // Expandable Detailed Explanation drawer toggles cleanly
+    const detailToggle = screen.getByRole("button", { name: /Detailed Explanation/i });
+    expect(detailToggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(detailToggle);
+    expect(detailToggle).toHaveAttribute("aria-expanded", "true");
 
     // Switch to Round Robin: shows Time Quantum input without auto-running
     await user.click(screen.getByRole("radio", { name: /Round Robin/i }));
@@ -76,7 +90,14 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Visual Memory Partition Map")).toBeInTheDocument();
+      expect(screen.getByText("Why This Happened")).toBeInTheDocument();
     });
+
+    // Step backward to initial all-free state and forward through allocations in sync with Explanation Panel
+    await user.click(screen.getByRole("button", { name: /Previous allocation step/i }));
+    expect(screen.getByText(/Initial State · 0 of 4 requests processed/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Next allocation step/i }));
+    expect(screen.getByText(/Request 1 of 4 · Process P1/i)).toBeInTheDocument();
 
     // Default Silberschatz First Fit leaves 1 unallocated -> 3 / 4
     expect(screen.getByText("3 / 4")).toBeInTheDocument();
@@ -110,12 +131,15 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
       expect(screen.getByText("15/20")).toBeInTheDocument();
     });
 
-    // Step forward and back using playback controls
+    // Step forward and back using playback controls and confirm Explanation Panel updates in lockstep
     expect(screen.getByText("1/20")).toBeInTheDocument();
+    expect(screen.getByText(/Step 1 of 20 · Reference Page 7/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Next step/i }));
     expect(screen.getByText("2/20")).toBeInTheDocument();
+    expect(screen.getByText(/Step 2 of 20 · Reference Page 0/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Previous step/i }));
     expect(screen.getByText("1/20")).toBeInTheDocument();
+    expect(screen.getByText(/Step 1 of 20 · Reference Page 7/i)).toBeInTheDocument();
 
     // Switch to Optimal and explicitly click Run Simulation -> 9 faults
     await user.click(screen.getByRole("radio", { name: /Optimal/i }));

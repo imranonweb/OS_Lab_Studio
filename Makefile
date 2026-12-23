@@ -1,6 +1,9 @@
+ifeq ($(origin CC),default)
 CC := gcc
+endif
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O2 -Iengine/include
 BUILD_DIR := build/native
+GOLDEN_FILE := $(BUILD_DIR)/golden_parity.json
 
 ENGINE_SRCS := \
 	engine/src/common/common.c \
@@ -18,17 +21,23 @@ ENGINE_SRCS := \
 ifeq ($(OS),Windows_NT)
 	EXE := .exe
 	LDFLAGS :=
+	MKDIR_BUILD = node -e "require('fs').mkdirSync('$(BUILD_DIR)', { recursive: true })"
+	RM_BUILD = node -e "require('fs').rmSync('$(BUILD_DIR)', { recursive: true, force: true })"
+	RUN_PREFIX :=
 else
 	EXE :=
 	LDFLAGS := -lm
+	MKDIR_BUILD = mkdir -p $(BUILD_DIR)
+	RM_BUILD = rm -rf $(BUILD_DIR)
+	RUN_PREFIX := ./
 endif
 
-.PHONY: all test clean
+.PHONY: all test golden clean
 
 all: $(BUILD_DIR)/test_cpu$(EXE) $(BUILD_DIR)/test_memory$(EXE) $(BUILD_DIR)/test_paging$(EXE) $(BUILD_DIR)/dump_parity$(EXE)
 
 $(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
+	@$(MKDIR_BUILD)
 
 $(BUILD_DIR)/test_cpu$(EXE): $(ENGINE_SRCS) engine/tests/test_cpu.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(ENGINE_SRCS) engine/tests/test_cpu.c -o $@ $(LDFLAGS)
@@ -42,10 +51,15 @@ $(BUILD_DIR)/test_paging$(EXE): $(ENGINE_SRCS) engine/tests/test_paging.c | $(BU
 $(BUILD_DIR)/dump_parity$(EXE): $(ENGINE_SRCS) engine/tests/dump_parity.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(ENGINE_SRCS) engine/tests/dump_parity.c -o $@ $(LDFLAGS)
 
-test: all
-	$(BUILD_DIR)/test_cpu$(EXE)
-	$(BUILD_DIR)/test_memory$(EXE)
-	$(BUILD_DIR)/test_paging$(EXE)
+$(GOLDEN_FILE): $(BUILD_DIR)/dump_parity$(EXE)
+	$(RUN_PREFIX)$(BUILD_DIR)/dump_parity$(EXE) $(GOLDEN_FILE)
+
+golden: $(GOLDEN_FILE)
+
+test: all golden
+	$(RUN_PREFIX)$(BUILD_DIR)/test_cpu$(EXE)
+	$(RUN_PREFIX)$(BUILD_DIR)/test_memory$(EXE)
+	$(RUN_PREFIX)$(BUILD_DIR)/test_paging$(EXE)
 
 clean:
-	rm -rf $(BUILD_DIR)
+	@$(RM_BUILD)

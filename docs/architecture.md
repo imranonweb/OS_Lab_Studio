@@ -37,6 +37,7 @@ flowchart LR
 
 ### Layer 2 — Application Services (`src/lib/`, `src/hooks/`)
 - UX input validation (`src/lib/validators.ts`) mirroring C engine limits.
+- Trace-derived step explainers (`src/lib/explanations/`) that read C11-generated simulation traces (`CpuSimulationResult`, `MemorySimulationResult`, `PagingSimulationResult`) to explain *why* each decision occurred without re-implementing or altering algorithm logic.
 - Real-output CSV and JSON exporters (`src/lib/exporters.ts`).
 - Reduced-motion detection and smooth scroll-to-animation hooks (`src/hooks/`).
 

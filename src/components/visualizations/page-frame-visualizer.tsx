@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { PLAYBACK_SPEEDS } from "@/lib/constants";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { explainPagingStep } from "@/lib/explanations/paging-explainer";
+import { StepExplanationPanel } from "@/components/common/step-explanation-panel";
 import type { PagingSimulationResult } from "@/types/simulation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -67,6 +69,11 @@ export function PageFrameVisualizer({
       });
     }
   }, [activeStepIdx, isPlaying, reducedMotion]);
+
+  const activeExplanation = useMemo(
+    () => explainPagingStep(result, activeStepIdx),
+    [result, activeStepIdx]
+  );
 
   const currentStep = result.steps[activeStepIdx];
   if (!currentStep) return null;
@@ -489,6 +496,9 @@ export function PageFrameVisualizer({
           </table>
         </div>
       </div>
+
+      {/* Interactive Step-by-Step Explanation Panel (synced to activeStepIdx) */}
+      <StepExplanationPanel explanation={activeExplanation} />
     </div>
   );
 }

@@ -92,9 +92,18 @@ describe("Native GCC vs Emscripten WebAssembly Parity & Safety", () => {
     const wasmBinPath = path.resolve(process.cwd(), "public/wasm/os_engine.wasm");
     const goldenPath = path.resolve(process.cwd(), "build/native/golden_parity.json");
 
-    expect(fs.existsSync(wasmJsPath)).toBe(true);
-    expect(fs.existsSync(wasmBinPath)).toBe(true);
-    expect(fs.existsSync(goldenPath)).toBe(true);
+    expect(
+      fs.existsSync(wasmJsPath),
+      "Missing public/wasm/os_engine.js. Run `npm run build:wasm` (Windows) or `npm run build:wasm:sh` (Linux/macOS)."
+    ).toBe(true);
+    expect(
+      fs.existsSync(wasmBinPath),
+      "Missing public/wasm/os_engine.wasm. Run `npm run build:wasm` (Windows) or `npm run build:wasm:sh` (Linux/macOS)."
+    ).toBe(true);
+    expect(
+      fs.existsSync(goldenPath),
+      "Missing build/native/golden_parity.json. Run `npm run generate:golden` (or `make golden` / `mingw32-make golden`) first."
+    ).toBe(true);
 
     golden = JSON.parse(fs.readFileSync(goldenPath, "utf8")) as GoldenData;
     const imported = (await import(pathToFileURL(wasmJsPath).href)) as {

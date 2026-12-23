@@ -38,12 +38,11 @@ All algorithm rules, deterministic tie-breakers, and formulas are documented in 
 - Compiled WebAssembly output sizes: `public/wasm/os_engine.js` (~6.3 KB) and `public/wasm/os_engine.wasm` (~17.8 KB) under `-O2`.
 - Client-only singleton WASM initialization prevents Server Component execution errors during Next.js static export.
 
-## 8. Results & Screenshots
+## 8. Results
 - Verified classic textbook benchmarks directly through the C11 WebAssembly engine:
   - **Silberschatz Memory Benchmark (`[100, 500, 200, 300, 600]` KB vs `[212, 417, 112, 426]` KB):** First Fit allocates 3/4 (559 KB internal frag), Best Fit allocates 4/4 (433 KB internal frag), Worst Fit allocates 3/4 (659 KB internal frag).
   - **Silberschatz Page Replacement (`7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1`, 3 frames):** FIFO = 15 faults (25% hit ratio), LRU = 12 faults (40% hit ratio), Optimal = 9 faults (55% hit ratio).
   - **Belady's Anomaly (`1,2,3,4,1,2,5,1,2,3,4,5`):** FIFO produces 9 faults with 3 frames and 10 faults with 4 frames.
-- *(Add live deployment screenshots here after Vercel deployment.)*
 
 ## 9. Testing & Validation
 All tests below were executed and verified locally:

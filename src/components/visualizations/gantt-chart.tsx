@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { PLAYBACK_SPEEDS, getProcessColor } from "@/lib/constants";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { explainCpuStep } from "@/lib/explanations/cpu-explainer";
+import { StepExplanationPanel } from "@/components/common/step-explanation-panel";
 import type { CpuSimulationResult } from "@/types/simulation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -111,6 +113,11 @@ export function GanttChart({
 
   const inspectedSegment =
     hoveredIdx !== null ? result.segments[hoveredIdx] : activeSegment;
+
+  const activeExplanation = useMemo(
+    () => explainCpuStep(result, visibleCount - 1),
+    [result, visibleCount]
+  );
 
   return (
     <div className="space-y-4">
@@ -431,6 +438,9 @@ export function GanttChart({
           <span className="font-mono text-[11px]">CPU Idle</span>
         </div>
       </div>
+
+      {/* Interactive Step-by-Step Explanation Panel (synced to visibleCount) */}
+      <StepExplanationPanel explanation={activeExplanation} />
     </div>
   );
 }

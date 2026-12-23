@@ -41,3 +41,17 @@ endforeach()
 
 add_executable(dump_parity engine/tests/dump_parity.c)
 target_link_libraries(dump_parity PRIVATE os_engine)
+if(NOT WIN32)
+    target_link_libraries(dump_parity PRIVATE m)
+endif()
+
+set(GOLDEN_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/build/native")
+set(GOLDEN_OUTPUT_FILE "${GOLDEN_OUTPUT_DIR}/golden_parity.json")
+
+add_custom_target(generate_golden
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${GOLDEN_OUTPUT_DIR}"
+    COMMAND $<TARGET_FILE:dump_parity> "${GOLDEN_OUTPUT_FILE}"
+    DEPENDS dump_parity
+    COMMENT "Generating native golden parity dataset at build/native/golden_parity.json"
+    VERBATIM
+)

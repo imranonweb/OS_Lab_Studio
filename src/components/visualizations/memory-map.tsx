@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { PLAYBACK_SPEEDS, getProcessColor } from "@/lib/constants";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { explainMemoryStep } from "@/lib/explanations/memory-explainer";
+import { StepExplanationPanel } from "@/components/common/step-explanation-panel";
 import type { MemorySimulationResult } from "@/types/simulation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -107,6 +109,11 @@ export function MemoryMap({
   const maxPartSize = Math.max(
     1,
     ...result.partitions.map((p) => p.partitionSize)
+  );
+
+  const activeExplanation = useMemo(
+    () => explainMemoryStep(result, stepCount),
+    [result, stepCount]
   );
 
   const handleTogglePlay = () => {
@@ -403,6 +410,9 @@ export function MemoryMap({
           <span>Free Partition</span>
         </div>
       </div>
+
+      {/* Interactive Step-by-Step Explanation Panel (synced to stepCount) */}
+      <StepExplanationPanel explanation={activeExplanation} />
     </div>
   );
 }
