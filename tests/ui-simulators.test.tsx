@@ -12,6 +12,7 @@ import { WasmEngineProvider } from "@/hooks/use-wasm-engine";
 import { CpuSimulator } from "@/modules/cpu/components/cpu-simulator";
 import { MemorySimulator } from "@/modules/memory/components/memory-simulator";
 import { PagingSimulator } from "@/modules/paging/components/paging-simulator";
+import { ComparisonLab } from "@/modules/comparison/components/comparison-lab";
 
 const EMPTY_SEARCH_PARAMS = new URLSearchParams();
 vi.mock("next/navigation", () => ({
@@ -149,5 +150,73 @@ describe("Interactive Simulator UI with Real C11 WebAssembly Engine", () => {
     await waitFor(() => {
       expect(screen.getByText("9/20")).toBeInTheDocument();
     });
+  });
+
+  it("supports clean manual input editing and contextual preset explanations in Comparison Lab", async () => {
+    const user = userEvent.setup();
+    render(
+      <WasmEngineProvider>
+        <ComparisonLab />
+      </WasmEngineProvider>
+    );
+
+    // Default CPU preset (Convoy Effect) explains its meaning right away
+    expect(screen.getByText(/About this example:/i)).toBeInTheDocument();
+    expect(screen.getByText(/long 18-unit CPU burst/i)).toBeInTheDocument();
+
+    // Clearing a numeric field must stay empty (not snap to 0) and reject empty submit cleanly
+    const p1Burst = screen.getByLabelText(/Compare P1 burst/i);
+    await user.clear(p1Burst);
+    expect(p1Burst).toHaveValue("");
+    expect(screen.getByText(/Custom Dataset/i)).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: /Run Comparison/i })[0]);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Burst time must be an integer/i);
+
+    // Typing a new valid number succeeds
+    await user.type(p1Burst, "8");
+    expect(p1Burst).toHaveValue("8");
+
+    // Memory tab: typing comma/space-separated values must NOT lose commas/spaces while typing
+    await user.click(screen.getByRole("tab", { name: /Memory Allocation/i }));
+    expect(screen.getByText(/Best Fit places all 4\/4 processes/i)).toBeInTheDocument();
+
+    const partsInput = screen.getByLabelText(/Partition Sizes \(KB\)/i);
+    const procsInput = screen.getByLabelText(/Process Requests \(KB\)/i);
+    await user.clear(partsInput);
+    await user.type(partsInput, "120, 300, 500");
+    expect(partsInput).toHaveValue("120, 300, 500");
+
+    await user.clear(procsInput);
+    await user.type(procsInput, "100, 250");
+    expect(procsInput).toHaveValue("100, 250");
+
+    await user.click(screen.getAllByRole("button", { name: /Run Comparison/i })[0]);
+    await waitFor(
+      () => {
+        expect(screen.getByText("Memory Metrics Comparison Table")).toBeInTheDocument();
+        expect(screen.getByText("2 of 2 processes")).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
+
+    // Paging tab: clearing and typing Frames works cleanly and preset meaning is shown
+    await user.click(screen.getByRole("tab", { name: /Page Replacement/i }));
+    expect(screen.getByText(/20-step virtual memory reference string/i)).toBeInTheDocument();
+
+    const framesInput = screen.getByLabelText(/Frames \(1–16\)/i);
+    await user.clear(framesInput);
+    expect(framesInput).toHaveValue("");
+    await user.type(framesInput, "4");
+    expect(framesInput).toHaveValue("4");
+
+    await user.click(screen.getAllByRole("button", { name: /Run Comparison/i })[0]);
+    await waitFor(
+      () => {
+        expect(screen.getByText("Page Replacement Metrics Comparison Table")).toBeInTheDocument();
+        expect(screen.getByText("4 Frames")).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
   });
 });

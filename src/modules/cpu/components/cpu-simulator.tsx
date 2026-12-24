@@ -11,6 +11,7 @@ import {
   Sparkles,
   Info,
 } from "lucide-react";
+import { ENGINE_LIMITS } from "@/lib/constants";
 import { runCpuSimulation } from "@/services/wasm/wasm-service";
 import { validateCpuInputs } from "@/lib/validators";
 import { buildCpuCsv } from "@/lib/exporters";
@@ -31,6 +32,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { AlgorithmInfoCard } from "@/components/common/algorithm-info";
 import { ExportButtons } from "@/components/common/export-buttons";
+import { PresetContextBanner } from "@/components/common/preset-context-banner";
 import {
   EmptyResultState,
   ErrorBanner,
@@ -39,7 +41,7 @@ import {
 import { GanttChart } from "@/components/visualizations/gantt-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 
 const ALGO_LIST: CpuAlgorithmId[] = ["fcfs", "sjf", "priority", "rr"];
@@ -50,15 +52,24 @@ export function CpuSimulator() {
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
 
   const [algorithm, setAlgorithm] = useState<CpuAlgorithmId>("fcfs");
-  const [quantum, setQuantum] = useState<number>(2);
-  const [processes, setProcesses] = useState<CpuProcessInput[]>(CPU_PRESETS[0].processes);
+  const [activePresetId, setActivePresetId] = useState<string | null>(CPU_PRESETS[0].id);
+  const [quantum, setQuantum] = useState<number>(CPU_PRESETS[0].quantum);
+  const [processes, setProcesses] = useState<CpuProcessInput[]>(
+    CPU_PRESETS[0].processes.map((p) => ({ ...p }))
+  );
   const [result, setResult] = useState<CpuSimulationResult | null>(null);
+  const [inputsDirty, setInputsDirty] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runToken, setRunToken] = useState(0);
   const [scrollToken, setScrollToken] = useState(0);
   const resultsRef = useScrollToResults(scrollToken);
   const [activePid, setActivePid] = useState<number | null>(null);
+
+  const activePreset = useMemo(
+    () => (activePresetId ? CPU_PRESETS.find((p) => p.id === activePresetId) ?? null : null),
+    [activePresetId]
+  );
 
   const executeSimulation = useCallback(
     async (
@@ -79,6 +90,7 @@ export function CpuSimulator() {
       try {
         const simResult = await runCpuSimulation(algo, procs, q);
         setResult(simResult);
+        setInputsDirty(false);
         setRunToken((t) => t + 1);
         if (userInitiated) {
           setScrollToken((t) => t + 1);
@@ -104,7 +116,9 @@ export function CpuSimulator() {
     setProcesses(matched.processes.map((p) => ({ ...p })));
     setQuantum(matched.quantum);
     setAlgorithm(nextAlgo);
+    setActivePresetId(matched.id);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   }, [presetParam]);
 
@@ -115,39 +129,51 @@ export function CpuSimulator() {
     setProcesses(preset.processes.map((p) => ({ ...p })));
     setQuantum(preset.quantum);
     setAlgorithm(nextAlgo);
+    setActivePresetId(preset.id);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   };
 
   const handleAddProcess = () => {
-    const nextPid =
-      processes.length > 0 ? Math.max(...processes.map((p) => p.pid)) + 1 : 1;
-    const lastArrival =
-      processes.length > 0 ? processes[processes.length - 1].arrivalTime : 0;
+    const validPids = processes.map((p) => p.pid).filter(Number.isFinite);
+    const nextPid = validPids.length > 0 ? Math.max(...validPids) + 1 : 1;
+    const validArrivals = processes.map((p) => p.arrivalTime).filter(Number.isFinite);
+    const lastArrival = validArrivals.length > 0 ? validArrivals[validArrivals.length - 1] : -1;
     setProcesses((prev) => [
       ...prev,
       { pid: nextPid, arrivalTime: lastArrival + 1, burstTime: 3, priority: 2 },
     ]);
+    setActivePresetId(null);
+    setErrors([]);
+    if (result) setInputsDirty(true);
   };
 
   const handleUpdateField = (
     idx: number,
     field: keyof CpuProcessInput,
-    rawVal: string
+    nextVal: number
   ) => {
-    const parsed = rawVal === "" ? 0 : Number(rawVal);
     setProcesses((prev) =>
-      prev.map((p, i) => (i === idx ? { ...p, [field]: Number.isNaN(parsed) ? 0 : parsed } : p))
+      prev.map((p, i) => (i === idx ? { ...p, [field]: nextVal } : p))
     );
+    setActivePresetId(null);
+    setErrors([]);
+    if (result) setInputsDirty(true);
   };
 
   const handleRemoveProcess = (idx: number) => {
     setProcesses((prev) => prev.filter((_, i) => i !== idx));
+    setActivePresetId(null);
+    setErrors([]);
+    if (result) setInputsDirty(true);
   };
 
   const handleClear = () => {
     setProcesses([]);
+    setActivePresetId(null);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   };
 
@@ -244,14 +270,21 @@ export function CpuSimulator() {
                   >
                     Time Quantum
                   </label>
-                  <Input
+                  <NumericInput
                     id="rr-quantum-input"
-                    type="number"
-                    min={1}
-                    max={1000}
                     value={quantum}
-                    onChange={(e) => setQuantum(Number(e.target.value))}
-                    className="font-mono-num"
+                    invalid={
+                      !Number.isInteger(quantum) ||
+                      quantum < 1 ||
+                      quantum > ENGINE_LIMITS.MAX_QUANTUM
+                    }
+                    onValueChange={(next) => {
+                      setQuantum(next);
+                      setActivePresetId(null);
+                      setErrors([]);
+                      if (result) setInputsDirty(true);
+                    }}
+                    placeholder="2"
                   />
                 </div>
               )}
@@ -272,23 +305,41 @@ export function CpuSimulator() {
             </div>
           </div>
 
-          {/* Sample Dataset Selector */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A]/70 pt-3">
-            <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
-              <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-              Examples:
-            </span>
-            {CPU_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleLoadPreset(preset.id)}
-                title={preset.description}
-                className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] transition-colors cursor-pointer"
-              >
-                {preset.label}
-              </button>
-            ))}
+          {/* Sample Dataset Selector & Contextual Meaning */}
+          <div className="space-y-2.5 border-t border-[#27272A]/70 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
+                <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+                Examples:
+              </span>
+              {CPU_PRESETS.map((preset) => {
+                const isSelected = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleLoadPreset(preset.id)}
+                    title={preset.description}
+                    className={cn(
+                      "rounded border px-2.5 py-1 text-xs transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#FAFAFA] font-medium"
+                        : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <PresetContextBanner
+              label={activePreset?.label ?? null}
+              meaning={activePreset?.meaning}
+              whatToWatch={activePreset?.whatToWatch}
+              accent="cyan"
+              customHint="Editing custom CPU processes. Adjust PIDs, arrival times, bursts, priorities, or quantum, then click Run Simulation."
+            />
           </div>
         </CardContent>
       </Card>
@@ -355,67 +406,75 @@ export function CpuSimulator() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#27272A]/60">
-                  {processes.map((proc, idx) => (
-                    <tr key={idx} className="hover:bg-[#18181B]/40">
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[#38BDF8] font-semibold">P</span>
-                          <Input
-                            aria-label={`Process ${idx + 1} ID`}
-                            type="number"
-                            min={0}
-                            value={proc.pid}
-                            onChange={(e) => handleUpdateField(idx, "pid", e.target.value)}
-                            className="h-8 w-full max-w-[120px] font-mono-num"
+                  {processes.map((proc, idx) => {
+                    const pidLabel = Number.isFinite(proc.pid) ? `P${proc.pid}` : `Row ${idx + 1}`;
+                    return (
+                      <tr key={idx} className="hover:bg-[#18181B]/40">
+                        <td className="px-4 py-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[#38BDF8] font-semibold">P</span>
+                            <NumericInput
+                              aria-label={`Process ${idx + 1} ID`}
+                              value={proc.pid}
+                              invalid={!Number.isInteger(proc.pid) || proc.pid < 0}
+                              onValueChange={(next) => handleUpdateField(idx, "pid", next)}
+                              className="h-8 w-full max-w-[120px]"
+                            />
+                          </div>
+                        </td>
+                        <td className="px-4 py-2">
+                          <NumericInput
+                            aria-label={`Process ${pidLabel} Arrival Time`}
+                            value={proc.arrivalTime}
+                            invalid={
+                              !Number.isInteger(proc.arrivalTime) ||
+                              proc.arrivalTime < 0 ||
+                              proc.arrivalTime > ENGINE_LIMITS.MAX_ARRIVAL_TIME
+                            }
+                            onValueChange={(next) => handleUpdateField(idx, "arrivalTime", next)}
+                            className="h-8 w-full max-w-[140px]"
                           />
-                        </div>
-                      </td>
-                      <td className="px-4 py-2">
-                        <Input
-                          aria-label={`Process P${proc.pid} Arrival Time`}
-                          type="number"
-                          min={0}
-                          max={10000}
-                          value={proc.arrivalTime}
-                          onChange={(e) => handleUpdateField(idx, "arrivalTime", e.target.value)}
-                          className="h-8 w-full max-w-[140px] font-mono-num"
-                        />
-                      </td>
-                      <td className="px-4 py-2">
-                        <Input
-                          aria-label={`Process P${proc.pid} Burst Time`}
-                          type="number"
-                          min={1}
-                          max={1000}
-                          value={proc.burstTime}
-                          onChange={(e) => handleUpdateField(idx, "burstTime", e.target.value)}
-                          className="h-8 w-full max-w-[140px] font-mono-num"
-                        />
-                      </td>
-                      <td className="px-4 py-2">
-                        <Input
-                          aria-label={`Process P${proc.pid} Priority`}
-                          type="number"
-                          min={0}
-                          max={1000}
-                          value={proc.priority}
-                          onChange={(e) => handleUpdateField(idx, "priority", e.target.value)}
-                          className="h-8 w-full max-w-[140px] font-mono-num"
-                        />
-                      </td>
-                      <td className="px-4 py-2 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleRemoveProcess(idx)}
-                          aria-label={`Remove process P${proc.pid}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-4 py-2">
+                          <NumericInput
+                            aria-label={`Process ${pidLabel} Burst Time`}
+                            value={proc.burstTime}
+                            invalid={
+                              !Number.isInteger(proc.burstTime) ||
+                              proc.burstTime < 1 ||
+                              proc.burstTime > ENGINE_LIMITS.MAX_BURST_TIME
+                            }
+                            onValueChange={(next) => handleUpdateField(idx, "burstTime", next)}
+                            className="h-8 w-full max-w-[140px]"
+                          />
+                        </td>
+                        <td className="px-4 py-2">
+                          <NumericInput
+                            aria-label={`Process ${pidLabel} Priority`}
+                            value={proc.priority}
+                            invalid={
+                              !Number.isInteger(proc.priority) ||
+                              proc.priority < 0 ||
+                              proc.priority > ENGINE_LIMITS.MAX_PRIORITY
+                            }
+                            onValueChange={(next) => handleUpdateField(idx, "priority", next)}
+                            className="h-8 w-full max-w-[140px]"
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoveProcess(idx)}
+                            aria-label={`Remove process ${pidLabel}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -428,6 +487,19 @@ export function CpuSimulator() {
         <LoadingPanel />
       ) : result ? (
         <div ref={resultsRef} className="space-y-6 scroll-mt-20">
+          {inputsDirty && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-3.5 py-2 text-xs text-[#FBBF24]">
+              <span>Process inputs changed since the last run — click Run Simulation to update the schedule.</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => void executeSimulation(algorithm, processes, quantum)}
+              >
+                Re-run Schedule
+              </Button>
+            </div>
+          )}
           {/* Interactive Gantt Chart */}
           <Card>
             <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -542,7 +614,11 @@ export function CpuSimulator() {
       ) : processes.length > 0 ? (
         <EmptyResultState
           title={`Ready to run ${CPU_ALGO_META[algorithm].label}`}
-          description={`${processes.length} process${processes.length === 1 ? "" : "es"} configured${algorithm === "rr" ? ` with time quantum ${quantum}` : ""}. Click Run Simulation to animate the Gantt schedule.`}
+          description={`${processes.length} process${processes.length === 1 ? "" : "es"} configured${
+            algorithm === "rr"
+              ? ` with time quantum ${Number.isInteger(quantum) && quantum >= 1 ? quantum : "—"}`
+              : ""
+          }. Click Run Simulation to animate the Gantt schedule.`}
           action={
             <Button
               type="button"

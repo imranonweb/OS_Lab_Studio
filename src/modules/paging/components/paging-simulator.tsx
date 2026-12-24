@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -12,6 +12,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { ENGINE_LIMITS } from "@/lib/constants";
 import { runPagingSimulation } from "@/services/wasm/wasm-service";
 import { parseReferenceString, validatePagingInputs } from "@/lib/validators";
 import { buildPagingCsv } from "@/lib/exporters";
@@ -28,11 +29,13 @@ import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { AlgorithmInfoCard } from "@/components/common/algorithm-info";
 import { ExportButtons } from "@/components/common/export-buttons";
+import { PresetContextBanner } from "@/components/common/preset-context-banner";
 import { EmptyResultState, ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
 import { PageFrameVisualizer } from "@/components/visualizations/page-frame-visualizer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 
 const ALGO_LIST: PagingAlgorithmId[] = ["fifo", "lru", "optimal"];
@@ -43,10 +46,12 @@ export function PagingSimulator() {
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
 
   const [algorithm, setAlgorithm] = useState<PagingAlgorithmId>("fifo");
+  const [activePresetId, setActivePresetId] = useState<string | null>(PAGING_PRESETS[0].id);
   const [numFrames, setNumFrames] = useState<number>(PAGING_PRESETS[0].frames);
   const [refInput, setRefInput] = useState<string>(PAGING_PRESETS[0].references.join(", "));
   const [appendPage, setAppendPage] = useState<string>("");
   const [result, setResult] = useState<PagingSimulationResult | null>(null);
+  const [inputsDirty, setInputsDirty] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runToken, setRunToken] = useState(0);
@@ -54,6 +59,10 @@ export function PagingSimulator() {
   const resultsRef = useScrollToResults(scrollToken);
 
   const parsedPreview = parseReferenceString(refInput);
+  const activePreset = useMemo(
+    () => (activePresetId ? PAGING_PRESETS.find((p) => p.id === activePresetId) ?? null : null),
+    [activePresetId]
+  );
 
   const executeSimulation = useCallback(
     async (
@@ -80,6 +89,7 @@ export function PagingSimulator() {
       try {
         const simResult = await runPagingSimulation(algo, frames, parsed.refs);
         setResult(simResult);
+        setInputsDirty(false);
         setRunToken((t) => t + 1);
         if (userInitiated) {
           setScrollToken((t) => t + 1);
@@ -105,7 +115,9 @@ export function PagingSimulator() {
     setAlgorithm(nextAlgo);
     setNumFrames(matched.frames);
     setRefInput(matched.references.join(", "));
+    setActivePresetId(matched.id);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   }, [presetParam]);
 
@@ -116,7 +128,9 @@ export function PagingSimulator() {
     setAlgorithm(nextAlgo);
     setNumFrames(preset.frames);
     setRefInput(preset.references.join(", "));
+    setActivePresetId(preset.id);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   };
 
@@ -126,12 +140,18 @@ export function PagingSimulator() {
     const nextStr = refInput.trim() ? `${refInput.trim()}, ${cleaned}` : cleaned;
     setRefInput(nextStr);
     setAppendPage("");
+    setActivePresetId(null);
+    setErrors([]);
+    if (result) setInputsDirty(true);
   };
 
   const handleRemoveToken = (idxToRemove: number) => {
     if (parsedPreview.error) return;
     const updated = parsedPreview.refs.filter((_, i) => i !== idxToRemove);
     setRefInput(updated.join(", "));
+    setActivePresetId(null);
+    setErrors([]);
+    if (result) setInputsDirty(true);
   };
 
   return (
@@ -214,14 +234,21 @@ export function PagingSimulator() {
                 >
                   Frames (1–16)
                 </label>
-                <Input
+                <NumericInput
                   id="paging-frames-input"
-                  type="number"
-                  min={1}
-                  max={16}
                   value={numFrames}
-                  onChange={(e) => setNumFrames(Number(e.target.value))}
-                  className="font-mono-num"
+                  invalid={
+                    !Number.isInteger(numFrames) ||
+                    numFrames < 1 ||
+                    numFrames > ENGINE_LIMITS.MAX_FRAMES
+                  }
+                  onValueChange={(next) => {
+                    setNumFrames(next);
+                    setActivePresetId(null);
+                    setErrors([]);
+                    if (result) setInputsDirty(true);
+                  }}
+                  placeholder="3"
                 />
               </div>
 
@@ -255,26 +282,39 @@ export function PagingSimulator() {
           <div className="space-y-2.5 border-t border-[#27272A]/70 pt-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1">
-                <label
-                  htmlFor="paging-ref-input"
-                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]"
-                >
-                  Page Reference String (comma or space separated integers)
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="paging-ref-input"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]"
+                  >
+                    Page Reference String (comma or space separated integers)
+                  </label>
+                  <span className="font-mono text-[10px] text-[#A1A1AA]">
+                    {parsedPreview.error ? "Check format" : `${parsedPreview.refs.length} references`}
+                  </span>
+                </div>
                 <Input
                   id="paging-ref-input"
                   value={refInput}
-                  onChange={(e) => setRefInput(e.target.value)}
+                  aria-invalid={Boolean(parsedPreview.error) || undefined}
+                  onChange={(e) => {
+                    setRefInput(e.target.value);
+                    setActivePresetId(null);
+                    setErrors([]);
+                    if (result) setInputsDirty(true);
+                  }}
                   placeholder="7, 0, 1, 2, 0, 3, 0, 4, 2, 3"
-                  className="font-mono"
+                  className={cn(
+                    "font-mono",
+                    parsedPreview.error && "border-[#FB7185]/70 focus-visible:border-[#FB7185]"
+                  )}
                 />
               </div>
               <div className="flex items-end gap-1.5">
                 <Input
                   aria-label="Append single page number"
-                  type="number"
-                  min={0}
-                  max={9999}
+                  type="text"
+                  inputMode="numeric"
                   value={appendPage}
                   onChange={(e) => setAppendPage(e.target.value)}
                   onKeyDown={(e) => {
@@ -292,6 +332,10 @@ export function PagingSimulator() {
                 </Button>
               </div>
             </div>
+
+            {parsedPreview.error && (
+              <p className="text-[11px] text-[#FB7185]">{parsedPreview.error}</p>
+            )}
 
             {/* Interactive Removable Reference Chips */}
             {!parsedPreview.error && parsedPreview.refs.length > 0 && (
@@ -312,23 +356,41 @@ export function PagingSimulator() {
             )}
           </div>
 
-          {/* Presets */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A]/70 pt-3">
-            <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
-              <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
-              Examples:
-            </span>
-            {PAGING_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleLoadPreset(preset.id)}
-                title={preset.description}
-                className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA] transition-colors cursor-pointer"
-              >
-                {preset.label}
-              </button>
-            ))}
+          {/* Presets & Contextual Meaning */}
+          <div className="space-y-2.5 border-t border-[#27272A]/70 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
+                <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
+                Examples:
+              </span>
+              {PAGING_PRESETS.map((preset) => {
+                const isSelected = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleLoadPreset(preset.id)}
+                    title={preset.description}
+                    className={cn(
+                      "rounded border px-2.5 py-1 text-xs transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-[#34D399] bg-[#34D399]/15 text-[#FAFAFA] font-medium"
+                        : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <PresetContextBanner
+              label={activePreset?.label ?? null}
+              meaning={activePreset?.meaning}
+              whatToWatch={activePreset?.whatToWatch}
+              accent="green"
+              customHint="Editing a custom page reference string or frame count. Click Run Simulation to trace frame replacements."
+            />
           </div>
         </CardContent>
       </Card>
@@ -340,6 +402,19 @@ export function PagingSimulator() {
         <LoadingPanel />
       ) : result ? (
         <div ref={resultsRef} className="space-y-6 scroll-mt-20">
+          {inputsDirty && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-3.5 py-2 text-xs text-[#FBBF24]">
+              <span>Reference string or frame count changed — click Run Simulation to update the trace.</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => void executeSimulation(algorithm, numFrames, refInput)}
+              >
+                Re-run Trace
+              </Button>
+            </div>
+          )}
           <Card>
             <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -391,7 +466,9 @@ export function PagingSimulator() {
       ) : (
         <EmptyResultState
           title={`Ready to run ${PAGING_ALGO_META[algorithm].label}`}
-          description={`${numFrames} physical frames and ${parsedPreview.error ? "custom" : parsedPreview.refs.length} page references ready. Click Run Simulation to step through frames.`}
+          description={`${
+            Number.isInteger(numFrames) && numFrames >= 1 ? numFrames : "—"
+          } physical frames and ${parsedPreview.error ? "custom" : parsedPreview.refs.length} page references ready. Click Run Simulation to step through frames.`}
           action={
             <Button
               type="button"

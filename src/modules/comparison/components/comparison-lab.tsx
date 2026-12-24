@@ -10,17 +10,20 @@ import {
   MemoryStick,
   Play,
   Plus,
+  RotateCcw,
   Scale,
   Sparkles,
   Trash2,
   Trophy,
 } from "lucide-react";
+import { ENGINE_LIMITS } from "@/lib/constants";
 import {
   runCpuSimulation,
   runMemorySimulation,
   runPagingSimulation,
 } from "@/services/wasm/wasm-service";
 import {
+  parseMemorySizeList,
   parseReferenceString,
   validateCpuInputs,
   validateMemoryInputs,
@@ -45,11 +48,13 @@ import { PAGING_ALGO_META, PAGING_PRESETS } from "@/modules/paging/data/paging-e
 import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { ExportButtons } from "@/components/common/export-buttons";
+import { PresetContextBanner } from "@/components/common/preset-context-banner";
 import { EmptyResultState, ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
 import { ComparisonBarChart } from "@/components/visualizations/comparison-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 
 type ComparisonDomain = "cpu" | "memory" | "paging";
@@ -71,19 +76,54 @@ export function ComparisonLab() {
   >([]);
 
   // Shared CPU state
-  const [cpuProcesses, setCpuProcesses] = useState<CpuProcessInput[]>(CPU_PRESETS[1].processes);
-  const [cpuQuantum, setCpuQuantum] = useState<number>(2);
+  const [cpuPresetId, setCpuPresetId] = useState<string | null>(CPU_PRESETS[1].id);
+  const [cpuProcesses, setCpuProcesses] = useState<CpuProcessInput[]>(
+    CPU_PRESETS[1].processes.map((p) => ({ ...p }))
+  );
+  const [cpuQuantum, setCpuQuantum] = useState<number>(CPU_PRESETS[1].quantum);
   const [cpuResults, setCpuResults] = useState<CpuSimulationResult[] | null>(null);
+  const [cpuDirty, setCpuDirty] = useState(false);
 
-  // Shared Memory state
-  const [memPartitions, setMemPartitions] = useState<number[]>(MEMORY_PRESETS[0].partitions);
-  const [memProcesses, setMemProcesses] = useState<number[]>(MEMORY_PRESETS[0].processes);
+  // Shared Memory state (raw text drafts so commas/spaces/backspacing never fight typing)
+  const [memPresetId, setMemPresetId] = useState<string | null>(MEMORY_PRESETS[0].id);
+  const [memPartitionsStr, setMemPartitionsStr] = useState<string>(
+    MEMORY_PRESETS[0].partitions.join(", ")
+  );
+  const [memProcessesStr, setMemProcessesStr] = useState<string>(
+    MEMORY_PRESETS[0].processes.join(", ")
+  );
   const [memResults, setMemResults] = useState<MemorySimulationResult[] | null>(null);
+  const [memDirty, setMemDirty] = useState(false);
 
   // Shared Paging state
+  const [pagingPresetId, setPagingPresetId] = useState<string | null>(PAGING_PRESETS[0].id);
   const [pagingFrames, setPagingFrames] = useState<number>(PAGING_PRESETS[0].frames);
   const [pagingRefStr, setPagingRefStr] = useState<string>(PAGING_PRESETS[0].references.join(", "));
   const [pagingResults, setPagingResults] = useState<PagingSimulationResult[] | null>(null);
+  const [pagingDirty, setPagingDirty] = useState(false);
+
+  const parsedMemParts = useMemo(
+    () => parseMemorySizeList(memPartitionsStr, "Partition size", ENGINE_LIMITS.MAX_PARTITIONS),
+    [memPartitionsStr]
+  );
+  const parsedMemProcs = useMemo(
+    () => parseMemorySizeList(memProcessesStr, "Process request", ENGINE_LIMITS.MAX_MEM_PROCESSES),
+    [memProcessesStr]
+  );
+  const parsedPagingRefs = useMemo(() => parseReferenceString(pagingRefStr), [pagingRefStr]);
+
+  const activeCpuPreset = useMemo(
+    () => (cpuPresetId ? CPU_PRESETS.find((p) => p.id === cpuPresetId) ?? null : null),
+    [cpuPresetId]
+  );
+  const activeMemPreset = useMemo(
+    () => (memPresetId ? MEMORY_PRESETS.find((p) => p.id === memPresetId) ?? null : null),
+    [memPresetId]
+  );
+  const activePagingPreset = useMemo(
+    () => (pagingPresetId ? PAGING_PRESETS.find((p) => p.id === pagingPresetId) ?? null : null),
+    [pagingPresetId]
+  );
 
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => {
@@ -130,10 +170,30 @@ export function ComparisonLab() {
             );
           }
           setCpuResults(all);
+          setCpuDirty(false);
           setRunVersion((v) => v + 1);
           recordExecution(totalMs);
         } else if (targetDomain === "memory") {
-          const val = validateMemoryInputs(memPartitions, memProcesses);
+          const parsedParts = parseMemorySizeList(
+            memPartitionsStr,
+            "Partition size",
+            ENGINE_LIMITS.MAX_PARTITIONS
+          );
+          const parsedProcs = parseMemorySizeList(
+            memProcessesStr,
+            "Process request",
+            ENGINE_LIMITS.MAX_MEM_PROCESSES
+          );
+          const parseErrors = [parsedParts.error, parsedProcs.error].filter(
+            (e): e is string => Boolean(e)
+          );
+          if (parseErrors.length > 0) {
+            setErrors(parseErrors);
+            setMemResults(null);
+            setBenchmarkProgress([]);
+            return;
+          }
+          const val = validateMemoryInputs(parsedParts.values, parsedProcs.values);
           if (!val.valid) {
             setErrors(val.errors);
             setMemResults(null);
@@ -151,7 +211,7 @@ export function ComparisonLab() {
             setBenchmarkProgress((prev) =>
               prev.map((item, idx) => (idx === i ? { ...item, state: "running" } : item))
             );
-            const r = await runMemorySimulation(algo, memPartitions, memProcesses);
+            const r = await runMemorySimulation(algo, parsedParts.values, parsedProcs.values);
             if (stepDelay > 0) await sleep(stepDelay);
             all.push(r);
             totalMs += r.executionMs;
@@ -162,6 +222,7 @@ export function ComparisonLab() {
             );
           }
           setMemResults(all);
+          setMemDirty(false);
           setRunVersion((v) => v + 1);
           recordExecution(totalMs);
         } else {
@@ -201,6 +262,7 @@ export function ComparisonLab() {
             );
           }
           setPagingResults(all);
+          setPagingDirty(false);
           setRunVersion((v) => v + 1);
           recordExecution(totalMs);
         }
@@ -210,7 +272,7 @@ export function ComparisonLab() {
         setIsRunning(false);
       }
     },
-    [cpuProcesses, cpuQuantum, memPartitions, memProcesses, pagingFrames, pagingRefStr, reducedMotion, recordExecution]
+    [cpuProcesses, cpuQuantum, memPartitionsStr, memProcessesStr, pagingFrames, pagingRefStr, reducedMotion, recordExecution]
   );
 
   // Respect ?domain= deep link without auto-running benchmarks
@@ -381,7 +443,8 @@ export function ComparisonLab() {
             <div>
               <CardTitle>Shared CPU Process Dataset</CardTitle>
               <CardDescription>
-                Fed identically to FCFS, SJF, Priority (1 = high), and Round Robin (Q={cpuQuantum}).
+                Fed identically to FCFS, SJF, Priority (smaller = higher), and Round Robin (Q=
+                {Number.isInteger(cpuQuantum) && cpuQuantum >= 1 ? cpuQuantum : "—"}).
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -389,14 +452,18 @@ export function ComparisonLab() {
                 <label htmlFor="cmp-rr-q" className="text-xs text-[#A1A1AA]">
                   RR Quantum:
                 </label>
-                <Input
+                <NumericInput
                   id="cmp-rr-q"
-                  type="number"
-                  min={1}
-                  max={1000}
                   value={cpuQuantum}
-                  onChange={(e) => setCpuQuantum(Number(e.target.value))}
-                  className="h-8 w-20 font-mono-num"
+                  invalid={!Number.isInteger(cpuQuantum) || cpuQuantum < 1 || cpuQuantum > ENGINE_LIMITS.MAX_QUANTUM}
+                  onValueChange={(next) => {
+                    setCpuQuantum(next);
+                    setCpuPresetId(null);
+                    setErrors([]);
+                    if (cpuResults) setCpuDirty(true);
+                  }}
+                  placeholder="2"
+                  className="h-8 w-20"
                 />
               </div>
               <Button
@@ -404,175 +471,359 @@ export function ComparisonLab() {
                 variant="secondary"
                 size="sm"
                 onClick={() => {
-                  const nextPid = cpuProcesses.length ? Math.max(...cpuProcesses.map((p) => p.pid)) + 1 : 1;
-                  setCpuProcesses((prev) => [...prev, { pid: nextPid, arrivalTime: prev.length, burstTime: 3, priority: 2 }]);
+                  const validPids = cpuProcesses.map((p) => p.pid).filter(Number.isFinite);
+                  const nextPid = validPids.length ? Math.max(...validPids) + 1 : 1;
+                  const validArrivals = cpuProcesses.map((p) => p.arrivalTime).filter(Number.isFinite);
+                  const nextAt = validArrivals.length ? validArrivals[validArrivals.length - 1] + 1 : 0;
+                  setCpuProcesses((prev) => [
+                    ...prev,
+                    { pid: nextPid, arrivalTime: nextAt, burstTime: 3, priority: 2 },
+                  ]);
+                  setCpuPresetId(null);
+                  setErrors([]);
+                  if (cpuResults) setCpuDirty(true);
                 }}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Add
+                Add Process
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCpuProcesses(CPU_PRESETS[1].processes.map((x) => ({ ...x })));
+                  setCpuQuantum(CPU_PRESETS[1].quantum);
+                  setCpuPresetId(CPU_PRESETS[1].id);
+                  setCpuResults(null);
+                  setCpuDirty(false);
+                  setErrors([]);
+                  setBenchmarkProgress([]);
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={cpuProcesses.length === 0}
+                onClick={() => {
+                  setCpuProcesses([]);
+                  setCpuPresetId(null);
+                  setCpuResults(null);
+                  setCpuDirty(false);
+                  setErrors([]);
+                  setBenchmarkProgress([]);
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Clear
               </Button>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-              {CPU_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setCpuProcesses(p.processes.map((x) => ({ ...x })));
-                    setCpuQuantum(p.quantum);
-                    setCpuResults(null);
-                    setBenchmarkProgress([]);
-                  }}
-                  className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] cursor-pointer"
-                >
-                  {p.label}
-                </button>
-              ))}
+              <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-0.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+                Examples:
+              </span>
+              {CPU_PRESETS.map((p) => {
+                const isSelected = cpuPresetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    title={p.description}
+                    onClick={() => {
+                      setCpuProcesses(p.processes.map((x) => ({ ...x })));
+                      setCpuQuantum(p.quantum);
+                      setCpuPresetId(p.id);
+                      setCpuResults(null);
+                      setCpuDirty(false);
+                      setErrors([]);
+                      setBenchmarkProgress([]);
+                    }}
+                    className={cn(
+                      "rounded border px-2.5 py-1 text-xs transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-[#A78BFA] bg-[#A78BFA]/15 text-[#FAFAFA] font-medium"
+                        : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#27272A] text-[11px] uppercase text-[#A1A1AA]">
-                  <tr>
-                    <th className="py-2 pr-3">PID</th>
-                    <th className="py-2 pr-3">Arrival</th>
-                    <th className="py-2 pr-3">Burst</th>
-                    <th className="py-2 pr-3">Priority</th>
-                    <th className="py-2 text-right">Remove</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#27272A]/50">
-                  {cpuProcesses.map((proc, idx) => (
-                    <tr key={idx}>
-                      <td className="py-1.5 pr-3 font-mono text-[#38BDF8]">P{proc.pid}</td>
-                      <td className="py-1.5 pr-3">
-                        <Input
-                          aria-label={`Compare P${proc.pid} arrival`}
-                          type="number"
-                          min={0}
-                          value={proc.arrivalTime}
-                          onChange={(e) =>
-                            setCpuProcesses((prev) =>
-                              prev.map((x, i) => (i === idx ? { ...x, arrivalTime: Number(e.target.value) } : x))
-                            )
-                          }
-                          className="h-8 w-full max-w-[140px] font-mono-num"
-                        />
-                      </td>
-                      <td className="py-1.5 pr-3">
-                        <Input
-                          aria-label={`Compare P${proc.pid} burst`}
-                          type="number"
-                          min={1}
-                          value={proc.burstTime}
-                          onChange={(e) =>
-                            setCpuProcesses((prev) =>
-                              prev.map((x, i) => (i === idx ? { ...x, burstTime: Number(e.target.value) } : x))
-                            )
-                          }
-                          className="h-8 w-full max-w-[140px] font-mono-num"
-                        />
-                      </td>
-                      <td className="py-1.5 pr-3">
-                        <Input
-                          aria-label={`Compare P${proc.pid} priority`}
-                          type="number"
-                          min={0}
-                          value={proc.priority}
-                          onChange={(e) =>
-                            setCpuProcesses((prev) =>
-                              prev.map((x, i) => (i === idx ? { ...x, priority: Number(e.target.value) } : x))
-                            )
-                          }
-                          className="h-8 w-full max-w-[140px] font-mono-num"
-                        />
-                      </td>
-                      <td className="py-1.5 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setCpuProcesses((prev) => prev.filter((_, i) => i !== idx))}
-                          aria-label={`Remove P${proc.pid}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
-                        </Button>
-                      </td>
+            <PresetContextBanner
+              label={activeCpuPreset?.label ?? null}
+              meaning={activeCpuPreset?.meaning}
+              whatToWatch={activeCpuPreset?.whatToWatch}
+              accent="cyan"
+              customHint="Editing custom CPU processes for side-by-side comparison. Click Run Comparison when ready."
+            />
+
+            {cpuProcesses.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-[#27272A] bg-[#09090B] p-4 text-center text-xs text-[#A1A1AA]">
+                No processes in queue. Click <span className="text-[#FAFAFA] font-medium">Add Process</span> or choose an example above.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#27272A] text-[11px] uppercase text-[#A1A1AA]">
+                    <tr>
+                      <th className="py-2 pr-3">PID</th>
+                      <th className="py-2 pr-3">Arrival</th>
+                      <th className="py-2 pr-3">Burst</th>
+                      <th className="py-2 pr-3">Priority (Low = High)</th>
+                      <th className="py-2 text-right">Remove</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#27272A]/50">
+                    {cpuProcesses.map((proc, idx) => (
+                      <tr key={idx}>
+                        <td className="py-1.5 pr-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[#38BDF8] font-semibold">P</span>
+                            <NumericInput
+                              aria-label={`Compare row ${idx + 1} PID`}
+                              value={proc.pid}
+                              invalid={!Number.isInteger(proc.pid) || proc.pid < 0}
+                              onValueChange={(next) => {
+                                setCpuProcesses((prev) =>
+                                  prev.map((x, i) => (i === idx ? { ...x, pid: next } : x))
+                                );
+                                setCpuPresetId(null);
+                                setErrors([]);
+                                if (cpuResults) setCpuDirty(true);
+                              }}
+                              className="h-8 w-full max-w-[100px]"
+                            />
+                          </div>
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          <NumericInput
+                            aria-label={`Compare P${Number.isFinite(proc.pid) ? proc.pid : idx + 1} arrival`}
+                            value={proc.arrivalTime}
+                            invalid={
+                              !Number.isInteger(proc.arrivalTime) ||
+                              proc.arrivalTime < 0 ||
+                              proc.arrivalTime > ENGINE_LIMITS.MAX_ARRIVAL_TIME
+                            }
+                            onValueChange={(next) => {
+                              setCpuProcesses((prev) =>
+                                prev.map((x, i) => (i === idx ? { ...x, arrivalTime: next } : x))
+                              );
+                              setCpuPresetId(null);
+                              setErrors([]);
+                              if (cpuResults) setCpuDirty(true);
+                            }}
+                            className="h-8 w-full max-w-[140px]"
+                          />
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          <NumericInput
+                            aria-label={`Compare P${Number.isFinite(proc.pid) ? proc.pid : idx + 1} burst`}
+                            value={proc.burstTime}
+                            invalid={
+                              !Number.isInteger(proc.burstTime) ||
+                              proc.burstTime < 1 ||
+                              proc.burstTime > ENGINE_LIMITS.MAX_BURST_TIME
+                            }
+                            onValueChange={(next) => {
+                              setCpuProcesses((prev) =>
+                                prev.map((x, i) => (i === idx ? { ...x, burstTime: next } : x))
+                              );
+                              setCpuPresetId(null);
+                              setErrors([]);
+                              if (cpuResults) setCpuDirty(true);
+                            }}
+                            className="h-8 w-full max-w-[140px]"
+                          />
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          <NumericInput
+                            aria-label={`Compare P${Number.isFinite(proc.pid) ? proc.pid : idx + 1} priority`}
+                            value={proc.priority}
+                            invalid={
+                              !Number.isInteger(proc.priority) ||
+                              proc.priority < 0 ||
+                              proc.priority > ENGINE_LIMITS.MAX_PRIORITY
+                            }
+                            onValueChange={(next) => {
+                              setCpuProcesses((prev) =>
+                                prev.map((x, i) => (i === idx ? { ...x, priority: next } : x))
+                              );
+                              setCpuPresetId(null);
+                              setErrors([]);
+                              if (cpuResults) setCpuDirty(true);
+                            }}
+                            className="h-8 w-full max-w-[140px]"
+                          />
+                        </td>
+                        <td className="py-1.5 text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setCpuProcesses((prev) => prev.filter((_, i) => i !== idx));
+                              setCpuPresetId(null);
+                              setErrors([]);
+                              if (cpuResults) setCpuDirty(true);
+                            }}
+                            aria-label={`Remove P${Number.isFinite(proc.pid) ? proc.pid : idx + 1}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
 
       {domain === "memory" && (
         <Card>
-          <CardHeader>
-            <CardTitle>Shared Fixed-Partition Memory Dataset</CardTitle>
-            <CardDescription>
-              Fed identically to First Fit, Best Fit, and Worst Fit (comma-separated KB values).
-            </CardDescription>
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Shared Fixed-Partition Memory Dataset</CardTitle>
+              <CardDescription>
+                Fed identically to First Fit, Best Fit, and Worst Fit (comma or space separated KB values).
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMemPartitionsStr(MEMORY_PRESETS[0].partitions.join(", "));
+                setMemProcessesStr(MEMORY_PRESETS[0].processes.join(", "));
+                setMemPresetId(MEMORY_PRESETS[0].id);
+                setMemResults(null);
+                setMemDirty(false);
+                setErrors([]);
+                setBenchmarkProgress([]);
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Default
+            </Button>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-              {MEMORY_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setMemPartitions([...p.partitions]);
-                    setMemProcesses([...p.processes]);
-                    setMemResults(null);
-                    setBenchmarkProgress([]);
-                  }}
-                  className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] cursor-pointer"
-                >
-                  {p.label}
-                </button>
-              ))}
+              <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-0.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+                Examples:
+              </span>
+              {MEMORY_PRESETS.map((p) => {
+                const isSelected = memPresetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    title={p.description}
+                    onClick={() => {
+                      setMemPartitionsStr(p.partitions.join(", "));
+                      setMemProcessesStr(p.processes.join(", "));
+                      setMemPresetId(p.id);
+                      setMemResults(null);
+                      setMemDirty(false);
+                      setErrors([]);
+                      setBenchmarkProgress([]);
+                    }}
+                    className={cn(
+                      "rounded border px-2.5 py-1 text-xs transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-[#A78BFA] bg-[#A78BFA]/15 text-[#FAFAFA] font-medium"
+                        : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
+
+            <PresetContextBanner
+              label={activeMemPreset?.label ?? null}
+              meaning={activeMemPreset?.meaning}
+              whatToWatch={activeMemPreset?.whatToWatch}
+              accent="violet"
+              customHint="Editing custom partition and process sizes (KB). Separate values with commas or spaces, then click Run Comparison."
+            />
+
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="space-y-1">
-                <label htmlFor="cmp-mem-parts" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
-                  Partition Sizes (KB)
-                </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="cmp-mem-parts" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
+                    Partition Sizes (KB)
+                  </label>
+                  <span className="font-mono text-[10px] text-[#A1A1AA]">
+                    {parsedMemParts.error
+                      ? "Check format"
+                      : `${parsedMemParts.values.length} blocks · ${parsedMemParts.values.reduce((a, b) => a + b, 0)} KB`}
+                  </span>
+                </div>
                 <Input
                   id="cmp-mem-parts"
-                  value={memPartitions.join(", ")}
+                  value={memPartitionsStr}
+                  placeholder="e.g., 100, 500, 200, 300, 600"
+                  aria-invalid={Boolean(parsedMemParts.error) || undefined}
                   onChange={(e) => {
-                    const nums = e.target.value
-                      .split(/[\s,]+/)
-                      .filter(Boolean)
-                      .map(Number)
-                      .filter((n) => !Number.isNaN(n));
-                    setMemPartitions(nums);
+                    setMemPartitionsStr(e.target.value);
+                    setMemPresetId(null);
+                    setErrors([]);
+                    if (memResults) setMemDirty(true);
                   }}
-                  className="font-mono"
+                  className={cn(
+                    "font-mono",
+                    parsedMemParts.error && "border-[#FB7185]/70 focus-visible:border-[#FB7185]"
+                  )}
                 />
+                {parsedMemParts.error && (
+                  <p className="text-[11px] text-[#FB7185]">{parsedMemParts.error}</p>
+                )}
               </div>
-              <div className="space-y-1">
-                <label htmlFor="cmp-mem-procs" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
-                  Process Requests (KB)
-                </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="cmp-mem-procs" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
+                    Process Requests (KB)
+                  </label>
+                  <span className="font-mono text-[10px] text-[#A1A1AA]">
+                    {parsedMemProcs.error
+                      ? "Check format"
+                      : `${parsedMemProcs.values.length} requests · ${parsedMemProcs.values.reduce((a, b) => a + b, 0)} KB`}
+                  </span>
+                </div>
                 <Input
                   id="cmp-mem-procs"
-                  value={memProcesses.join(", ")}
+                  value={memProcessesStr}
+                  placeholder="e.g., 212, 417, 112, 426"
+                  aria-invalid={Boolean(parsedMemProcs.error) || undefined}
                   onChange={(e) => {
-                    const nums = e.target.value
-                      .split(/[\s,]+/)
-                      .filter(Boolean)
-                      .map(Number)
-                      .filter((n) => !Number.isNaN(n));
-                    setMemProcesses(nums);
+                    setMemProcessesStr(e.target.value);
+                    setMemPresetId(null);
+                    setErrors([]);
+                    if (memResults) setMemDirty(true);
                   }}
-                  className="font-mono"
+                  className={cn(
+                    "font-mono",
+                    parsedMemProcs.error && "border-[#FB7185]/70 focus-visible:border-[#FB7185]"
+                  )}
                 />
+                {parsedMemProcs.error && (
+                  <p className="text-[11px] text-[#FB7185]">{parsedMemProcs.error}</p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -581,55 +832,126 @@ export function ComparisonLab() {
 
       {domain === "paging" && (
         <Card>
-          <CardHeader>
-            <CardTitle>Shared Page Reference Dataset</CardTitle>
-            <CardDescription>
-              Fed identically to FIFO, LRU, and Optimal replacement engines.
-            </CardDescription>
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Shared Page Reference Dataset</CardTitle>
+              <CardDescription>
+                Fed identically to FIFO, LRU, and Optimal replacement engines.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPagingFrames(PAGING_PRESETS[0].frames);
+                setPagingRefStr(PAGING_PRESETS[0].references.join(", "));
+                setPagingPresetId(PAGING_PRESETS[0].id);
+                setPagingResults(null);
+                setPagingDirty(false);
+                setErrors([]);
+                setBenchmarkProgress([]);
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Default
+            </Button>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
-              {PAGING_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setPagingFrames(p.frames);
-                    setPagingRefStr(p.references.join(", "));
-                    setPagingResults(null);
-                    setBenchmarkProgress([]);
-                  }}
-                  className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA] cursor-pointer"
-                >
-                  {p.label}
-                </button>
-              ))}
+              <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-0.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
+                Examples:
+              </span>
+              {PAGING_PRESETS.map((p) => {
+                const isSelected = pagingPresetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    title={p.description}
+                    onClick={() => {
+                      setPagingFrames(p.frames);
+                      setPagingRefStr(p.references.join(", "));
+                      setPagingPresetId(p.id);
+                      setPagingResults(null);
+                      setPagingDirty(false);
+                      setErrors([]);
+                      setBenchmarkProgress([]);
+                    }}
+                    className={cn(
+                      "rounded border px-2.5 py-1 text-xs transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-[#34D399] bg-[#34D399]/15 text-[#FAFAFA] font-medium"
+                        : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#34D399]/60 hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
+
+            <PresetContextBanner
+              label={activePagingPreset?.label ?? null}
+              meaning={activePagingPreset?.meaning}
+              whatToWatch={activePagingPreset?.whatToWatch}
+              accent="green"
+              customHint="Editing custom page references and frame count. Click Run Comparison to benchmark FIFO, LRU, and Optimal."
+            />
+
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex-1 space-y-1">
-                <label htmlFor="cmp-page-refs" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
-                  Reference String
-                </label>
+              <div className="flex-1 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="cmp-page-refs" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
+                    Reference String
+                  </label>
+                  <span className="font-mono text-[10px] text-[#A1A1AA]">
+                    {parsedPagingRefs.error
+                      ? "Check format"
+                      : `${parsedPagingRefs.refs.length} references`}
+                  </span>
+                </div>
                 <Input
                   id="cmp-page-refs"
                   value={pagingRefStr}
-                  onChange={(e) => setPagingRefStr(e.target.value)}
-                  className="font-mono"
+                  placeholder="e.g., 7, 0, 1, 2, 0, 3, 0, 4"
+                  aria-invalid={Boolean(parsedPagingRefs.error) || undefined}
+                  onChange={(e) => {
+                    setPagingRefStr(e.target.value);
+                    setPagingPresetId(null);
+                    setErrors([]);
+                    if (pagingResults) setPagingDirty(true);
+                  }}
+                  className={cn(
+                    "font-mono",
+                    parsedPagingRefs.error && "border-[#FB7185]/70 focus-visible:border-[#FB7185]"
+                  )}
                 />
+                {parsedPagingRefs.error && (
+                  <p className="text-[11px] text-[#FB7185]">{parsedPagingRefs.error}</p>
+                )}
               </div>
-              <div className="w-32 space-y-1">
-                <label htmlFor="cmp-page-frames" className="text-[11px] font-semibold uppercase text-[#A1A1AA]">
-                  Frames
+              <div className="w-32 space-y-1.5">
+                <label htmlFor="cmp-page-frames" className="block text-[11px] font-semibold uppercase text-[#A1A1AA]">
+                  Frames (1–16)
                 </label>
-                <Input
+                <NumericInput
                   id="cmp-page-frames"
-                  type="number"
-                  min={1}
-                  max={16}
                   value={pagingFrames}
-                  onChange={(e) => setPagingFrames(Number(e.target.value))}
-                  className="font-mono-num"
+                  invalid={
+                    !Number.isInteger(pagingFrames) ||
+                    pagingFrames < 1 ||
+                    pagingFrames > ENGINE_LIMITS.MAX_FRAMES
+                  }
+                  onValueChange={(next) => {
+                    setPagingFrames(next);
+                    setPagingPresetId(null);
+                    setErrors([]);
+                    if (pagingResults) setPagingDirty(true);
+                  }}
+                  placeholder="3"
                 />
               </div>
             </div>
@@ -724,6 +1046,14 @@ export function ComparisonLab() {
           {/* CPU Comparison Results */}
           {domain === "cpu" && cpuResults && cpuLeaders && (
             <div key={`cpu-cmp-${runVersion}`} className="space-y-5">
+              {cpuDirty && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-3.5 py-2 text-xs text-[#FBBF24]">
+                  <span>Inputs changed since the last run — click Run Comparison to update charts and metrics.</span>
+                  <Button type="button" size="sm" variant="primary" onClick={() => void runComparison("cpu")}>
+                    Refresh Results
+                  </Button>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-3 animate-os-row-reveal">
                 <MetricCard
                   label="Lowest Avg Waiting"
@@ -872,11 +1202,19 @@ export function ComparisonLab() {
           {/* Memory Comparison Results */}
           {domain === "memory" && memResults && memLeaders && (
             <div key={`mem-cmp-${runVersion}`} className="space-y-5">
+              {memDirty && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-3.5 py-2 text-xs text-[#FBBF24]">
+                  <span>Inputs changed since the last run — click Run Comparison to update charts and metrics.</span>
+                  <Button type="button" size="sm" variant="primary" onClick={() => void runComparison("memory")}>
+                    Refresh Results
+                  </Button>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-3 animate-os-row-reveal">
                 <MetricCard
                   label="Most Processes Placed"
                   value={memLeaders.alloc.join(" / ")}
-                  sublabel={`${memLeaders.maxAlloc} of ${memProcesses.length} processes`}
+                  sublabel={`${memLeaders.maxAlloc} of ${memResults[0]?.processes.length ?? 0} processes`}
                   tone="green"
                 />
                 <MetricCard
@@ -1001,6 +1339,14 @@ export function ComparisonLab() {
           {/* Paging Comparison Results */}
           {domain === "paging" && pagingResults && pagingLeaders && (
             <div key={`page-cmp-${runVersion}`} className="space-y-5">
+              {pagingDirty && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-3.5 py-2 text-xs text-[#FBBF24]">
+                  <span>Inputs changed since the last run — click Run Comparison to update charts and metrics.</span>
+                  <Button type="button" size="sm" variant="primary" onClick={() => void runComparison("paging")}>
+                    Refresh Results
+                  </Button>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-3 animate-os-row-reveal">
                 <MetricCard
                   label="Fewest Page Faults"
@@ -1016,7 +1362,7 @@ export function ComparisonLab() {
                 />
                 <MetricCard
                   label="Physical Frame Pool"
-                  value={`${pagingFrames} Frames`}
+                  value={`${pagingResults[0]?.numFrames ?? 0} Frames`}
                   sublabel={`${pagingResults[0]?.summary.totalReferences ?? 0} references`}
                   tone="blue"
                 />

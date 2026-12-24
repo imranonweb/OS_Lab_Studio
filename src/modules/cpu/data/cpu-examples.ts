@@ -5,6 +5,8 @@ export interface CpuPreset {
   id: string;
   label: string;
   description: string;
+  meaning: string;
+  whatToWatch: string;
   recommendedAlgo?: CpuAlgorithmId;
   quantum: number;
   processes: CpuProcessInput[];
@@ -15,6 +17,10 @@ export const CPU_PRESETS: CpuPreset[] = [
     id: "standard",
     label: "Textbook Standard",
     description: "Staggered arrivals with mixed bursts and priorities",
+    meaning:
+      "Four processes arrive at staggered times (t = 0, 1, 2, 4) with varied burst lengths (2–6) and priorities (1–3), representing a balanced general-purpose workload.",
+    whatToWatch:
+      "Notice how P1 starts first at t = 0 while P2, P3, and P4 queue up—then SJF picks P3 (BT=2) next, Priority picks P2 (Priority=1), and Round Robin shares time slices every 2 units.",
     quantum: 2,
     processes: [
       { pid: 1, arrivalTime: 0, burstTime: 6, priority: 2 },
@@ -27,6 +33,10 @@ export const CPU_PRESETS: CpuPreset[] = [
     id: "convoy",
     label: "Convoy Effect",
     description: "One long CPU-bound job blocks three short jobs under FCFS",
+    meaning:
+      "P1 arrives at t = 0 with a long 18-unit CPU burst while three short jobs (bursts 1–2) arrive immediately after at t = 1, 2, and 3.",
+    whatToWatch:
+      "Under FCFS, all three short jobs wait behind P1 (high Avg Waiting & Response Time). In Round Robin (Q=2), short jobs finish early with dramatically lower response time.",
     recommendedAlgo: "fcfs",
     quantum: 2,
     processes: [
@@ -40,6 +50,10 @@ export const CPU_PRESETS: CpuPreset[] = [
     id: "idle_gaps",
     label: "CPU Idle Intervals",
     description: "Initial delay and mid-run gap demonstrating idle detection",
+    meaning:
+      "No process exists at t = 0 (P1 arrives at t = 2), and there is a quiet gap before the second batch (P3, P4) arrives at t = 13–14.",
+    whatToWatch:
+      "Watch for explicit hatched IDLE blocks at [0–2] and [9–13], which extend makespan and drop CPU utilization below 100% across every algorithm.",
     quantum: 3,
     processes: [
       { pid: 1, arrivalTime: 2, burstTime: 4, priority: 2 },
@@ -52,6 +66,10 @@ export const CPU_PRESETS: CpuPreset[] = [
     id: "rr_boundary",
     label: "RR Quantum Boundary",
     description: "Arrivals land exactly on quantum boundaries to inspect ready-queue order",
+    meaning:
+      "With Time Quantum Q = 2, P3 arrives at t = 2 and P4 arrives at t = 4—landing on the exact instants when P1 and P2 finish their time slices.",
+    whatToWatch:
+      "Inspect the ready-queue boundary rule: newly arrived processes at t = 2 and t = 4 are enqueued BEFORE the preempted running process returns to the back of the queue.",
     recommendedAlgo: "rr",
     quantum: 2,
     processes: [

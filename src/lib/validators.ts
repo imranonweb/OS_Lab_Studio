@@ -85,6 +85,50 @@ export function validateMemoryInputs(
   return { valid: errors.length === 0, errors };
 }
 
+export function parseMemorySizeList(
+  raw: string,
+  fieldLabel: string,
+  maxItems: number
+): { values: number[]; error: string | null } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return {
+      values: [],
+      error: `Enter at least one ${fieldLabel.toLowerCase()} (e.g., 100, 500, 200).`,
+    };
+  }
+
+  const tokens = trimmed.split(/[\s,;]+/).filter(Boolean);
+  const values: number[] = [];
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!/^\d+$/.test(token)) {
+      return {
+        values: [],
+        error: `Invalid ${fieldLabel.toLowerCase()} "${token}" at position ${i + 1}. Use positive integers (KB) separated by commas or spaces.`,
+      };
+    }
+    const val = Number(token);
+    if (!Number.isInteger(val) || val < 1 || val > ENGINE_LIMITS.MAX_MEM_SIZE) {
+      return {
+        values: [],
+        error: `${fieldLabel} #${i + 1} (${token} KB) must be an integer between 1 and ${ENGINE_LIMITS.MAX_MEM_SIZE} KB.`,
+      };
+    }
+    values.push(val);
+  }
+
+  if (values.length > maxItems) {
+    return {
+      values: [],
+      error: `${fieldLabel} count (${values.length}) exceeds the maximum of ${maxItems}.`,
+    };
+  }
+
+  return { values, error: null };
+}
+
 export function parseReferenceString(raw: string): { refs: number[]; error: string | null } {
   const trimmed = raw.trim();
   if (!trimmed) {

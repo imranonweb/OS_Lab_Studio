@@ -5,6 +5,8 @@ export interface PagingPreset {
   id: string;
   label: string;
   description: string;
+  meaning: string;
+  whatToWatch: string;
   frames: number;
   recommendedAlgo?: PagingAlgorithmId;
   references: number[];
@@ -15,6 +17,10 @@ export const PAGING_PRESETS: PagingPreset[] = [
     id: "classic",
     label: "Silberschatz Classic",
     description: "20-page textbook trace: FIFO 15 faults, LRU 12 faults, Optimal 9 faults (3 frames)",
+    meaning:
+      "The standard 20-step virtual memory reference string across 3 physical frames from Operating System Concepts.",
+    whatToWatch:
+      "Clear policy separation on identical input: FIFO incurs 15 faults, LRU improves to 12 by tracking recency, and Optimal reaches the 9-fault lower bound.",
     frames: 3,
     references: [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1],
   },
@@ -22,6 +28,10 @@ export const PAGING_PRESETS: PagingPreset[] = [
     id: "belady",
     label: "Belady's Anomaly (FIFO)",
     description: "Classic FIFO anomaly: 9 faults at 3 frames vs 10 faults at 4 frames!",
+    meaning:
+      "A famous counterintuitive reference pattern [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5] that exposes FIFO's non-stack behavior.",
+    whatToWatch:
+      "Run FIFO with 4 frames (10 faults), then change Frames to 3 and re-run (only 9 faults)—more memory paradoxically causes MORE faults under FIFO, while LRU and Optimal never suffer this.",
     frames: 4,
     recommendedAlgo: "fifo",
     references: [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5],
@@ -30,6 +40,10 @@ export const PAGING_PRESETS: PagingPreset[] = [
     id: "locality",
     label: "Temporal Locality",
     description: "Hot working set favoring LRU over FIFO",
+    meaning:
+      "Pages 1 and 2 form a hot working set accessed repeatedly while cold pages (3, 4, 5) occasionally stream through a 3-frame pool.",
+    whatToWatch:
+      "LRU keeps hot pages 1 and 2 resident by refreshing their timestamps on every hit, whereas FIFO ignores hits and repeatedly evicts pages 1 and 2 simply because they were loaded first.",
     frames: 3,
     recommendedAlgo: "lru",
     references: [1, 2, 3, 1, 2, 4, 1, 2, 5, 1, 2, 3, 1, 2],
@@ -38,6 +52,10 @@ export const PAGING_PRESETS: PagingPreset[] = [
     id: "thrashing",
     label: "Sequential Loop (Thrash)",
     description: "Loop larger than available frame count demonstrates high fault rate",
+    meaning:
+      "A cyclic scan over 4 distinct pages [0, 1, 2, 3] repeated three times inside only 3 physical frames—one frame shy of holding the working set.",
+    whatToWatch:
+      "Both FIFO and LRU thrash with 100% faults (12/12) because every page is evicted right before it is needed again; increase Frames to 4 to watch faults plummet to just 4 cold loads.",
     frames: 3,
     references: [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3],
   },

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  parseMemorySizeList,
   parseReferenceString,
   validateCpuInputs,
   validateMemoryInputs,
@@ -40,6 +41,17 @@ describe("Frontend Input Validators", () => {
     expect(validateMemoryInputs([0, 200], [100]).valid).toBe(false);
     expect(validateMemoryInputs([100, 200], [-5]).valid).toBe(false);
     expect(validateMemoryInputs([100, 500], [212]).valid).toBe(true);
+  });
+
+  it("parses comma/space-separated memory size lists cleanly and rejects invalid tokens", () => {
+    expect(parseMemorySizeList("", "Partition size", 64).error).not.toBeNull();
+    expect(parseMemorySizeList("100, abc, 200", "Partition size", 64).error).toContain("abc");
+    expect(parseMemorySizeList("100, 0, 200", "Partition size", 64).error).toContain("between 1");
+    expect(parseMemorySizeList("100, -50", "Process request", 64).error).not.toBeNull();
+
+    const parsed = parseMemorySizeList("100, 500 200; 300", "Partition size", 64);
+    expect(parsed.error).toBeNull();
+    expect(parsed.values).toEqual([100, 500, 200, 300]);
   });
 
   it("parses and validates page reference strings", () => {

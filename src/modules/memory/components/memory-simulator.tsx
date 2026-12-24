@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,6 +14,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import { ENGINE_LIMITS } from "@/lib/constants";
 import { runMemorySimulation } from "@/services/wasm/wasm-service";
 import { validateMemoryInputs } from "@/lib/validators";
 import { buildMemoryCsv } from "@/lib/exporters";
@@ -30,11 +31,12 @@ import { PageHeader } from "@/components/common/page-header";
 import { MetricCard } from "@/components/common/metric-card";
 import { AlgorithmInfoCard } from "@/components/common/algorithm-info";
 import { ExportButtons } from "@/components/common/export-buttons";
+import { PresetContextBanner } from "@/components/common/preset-context-banner";
 import { EmptyResultState, ErrorBanner, LoadingPanel } from "@/components/common/state-banners";
 import { MemoryMap } from "@/components/visualizations/memory-map";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 
 const ALGO_LIST: MemoryAlgorithmId[] = ["first_fit", "best_fit", "worst_fit"];
@@ -45,15 +47,22 @@ export function MemorySimulator() {
   const { status: wasmStatus, error: wasmError, retry: retryWasm, recordExecution } = useWasmEngine();
 
   const [algorithm, setAlgorithm] = useState<MemoryAlgorithmId>("first_fit");
-  const [partitions, setPartitions] = useState<number[]>(MEMORY_PRESETS[0].partitions);
-  const [processes, setProcesses] = useState<number[]>(MEMORY_PRESETS[0].processes);
+  const [activePresetId, setActivePresetId] = useState<string | null>(MEMORY_PRESETS[0].id);
+  const [partitions, setPartitions] = useState<number[]>([...MEMORY_PRESETS[0].partitions]);
+  const [processes, setProcesses] = useState<number[]>([...MEMORY_PRESETS[0].processes]);
   const [result, setResult] = useState<MemorySimulationResult | null>(null);
+  const [inputsDirty, setInputsDirty] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [runToken, setRunToken] = useState(0);
   const [scrollToken, setScrollToken] = useState(0);
   const resultsRef = useScrollToResults(scrollToken);
   const [activeProcIdx, setActiveProcIdx] = useState<number | null>(null);
+
+  const activePreset = useMemo(
+    () => (activePresetId ? MEMORY_PRESETS.find((p) => p.id === activePresetId) ?? null : null),
+    [activePresetId]
+  );
 
   const executeSimulation = useCallback(
     async (
@@ -74,6 +83,7 @@ export function MemorySimulator() {
       try {
         const simResult = await runMemorySimulation(algo, parts, procs);
         setResult(simResult);
+        setInputsDirty(false);
         setRunToken((t) => t + 1);
         if (userInitiated) {
           setScrollToken((t) => t + 1);
@@ -96,7 +106,9 @@ export function MemorySimulator() {
     if (!matched) return;
     setPartitions([...matched.partitions]);
     setProcesses([...matched.processes]);
+    setActivePresetId(matched.id);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   }, [presetParam]);
 
@@ -105,7 +117,9 @@ export function MemorySimulator() {
     if (!preset) return;
     setPartitions([...preset.partitions]);
     setProcesses([...preset.processes]);
+    setActivePresetId(preset.id);
     setResult(null);
+    setInputsDirty(false);
     setErrors([]);
   };
 
@@ -207,22 +221,40 @@ export function MemorySimulator() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A]/70 pt-3">
-            <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
-              <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
-              Examples:
-            </span>
-            {MEMORY_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleLoadPreset(preset.id)}
-                title={preset.description}
-                className="rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1 text-xs text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA] transition-colors cursor-pointer"
-              >
-                {preset.label}
-              </button>
-            ))}
+          <div className="space-y-2.5 border-t border-[#27272A]/70 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] mr-1">
+                <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+                Examples:
+              </span>
+              {MEMORY_PRESETS.map((preset) => {
+                const isSelected = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleLoadPreset(preset.id)}
+                    title={preset.description}
+                    className={cn(
+                      "rounded border px-2.5 py-1 text-xs transition-colors cursor-pointer",
+                      isSelected
+                        ? "border-[#A78BFA] bg-[#A78BFA]/15 text-[#FAFAFA] font-medium"
+                        : "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#A78BFA]/60 hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <PresetContextBanner
+              label={activePreset?.label ?? null}
+              meaning={activePreset?.meaning}
+              whatToWatch={activePreset?.whatToWatch}
+              accent="violet"
+              customHint="Editing custom fixed partition blocks and process sizes (KB). Click Run Allocation to inspect placement."
+            />
           </div>
         </CardContent>
       </Card>
@@ -241,44 +273,60 @@ export function MemorySimulator() {
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => setPartitions((prev) => [...prev, 256])}
+              onClick={() => {
+                setPartitions((prev) => [...prev, 256]);
+                setActivePresetId(null);
+                setErrors([]);
+                if (result) setInputsDirty(true);
+              }}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Block
             </Button>
           </CardHeader>
           <CardContent className="space-y-2">
-            {partitions.map((size, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <span className="w-24 shrink-0 font-mono text-xs text-[#A1A1AA]">
-                  Partition #{idx + 1}
-                </span>
-                <Input
-                  aria-label={`Partition ${idx + 1} size in KB`}
-                  type="number"
-                  min={1}
-                  max={1048576}
-                  value={size}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setPartitions((prev) =>
-                      prev.map((item, i) => (i === idx ? (Number.isNaN(v) ? 0 : v) : item))
-                    );
-                  }}
-                  className="h-8 font-mono-num"
-                />
-                <span className="font-mono text-xs text-[#A1A1AA]">KB</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove Partition ${idx + 1}`}
-                  onClick={() => setPartitions((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
-                </Button>
-              </div>
-            ))}
+            {partitions.length === 0 ? (
+              <p className="rounded-md border border-dashed border-[#27272A] bg-[#09090B] px-3 py-4 text-center text-xs text-[#A1A1AA]">
+                No memory partitions defined. Click <span className="text-[#FAFAFA] font-medium">Add Block</span> above.
+              </p>
+            ) : (
+              partitions.map((size, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="w-24 shrink-0 font-mono text-xs text-[#A1A1AA]">
+                    Partition #{idx + 1}
+                  </span>
+                  <NumericInput
+                    aria-label={`Partition ${idx + 1} size in KB`}
+                    value={size}
+                    invalid={
+                      !Number.isInteger(size) || size < 1 || size > ENGINE_LIMITS.MAX_MEM_SIZE
+                    }
+                    onValueChange={(next) => {
+                      setPartitions((prev) => prev.map((item, i) => (i === idx ? next : item)));
+                      setActivePresetId(null);
+                      setErrors([]);
+                      if (result) setInputsDirty(true);
+                    }}
+                    className="h-8"
+                  />
+                  <span className="font-mono text-xs text-[#A1A1AA]">KB</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove Partition ${idx + 1}`}
+                    onClick={() => {
+                      setPartitions((prev) => prev.filter((_, i) => i !== idx));
+                      setActivePresetId(null);
+                      setErrors([]);
+                      if (result) setInputsDirty(true);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
+                  </Button>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
 
@@ -292,44 +340,60 @@ export function MemorySimulator() {
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => setProcesses((prev) => [...prev, 128])}
+              onClick={() => {
+                setProcesses((prev) => [...prev, 128]);
+                setActivePresetId(null);
+                setErrors([]);
+                if (result) setInputsDirty(true);
+              }}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Process
             </Button>
           </CardHeader>
           <CardContent className="space-y-2">
-            {processes.map((size, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <span className="w-24 shrink-0 font-mono text-xs text-[#38BDF8] font-medium">
-                  Process P{idx + 1}
-                </span>
-                <Input
-                  aria-label={`Process P${idx + 1} size in KB`}
-                  type="number"
-                  min={1}
-                  max={1048576}
-                  value={size}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setProcesses((prev) =>
-                      prev.map((item, i) => (i === idx ? (Number.isNaN(v) ? 0 : v) : item))
-                    );
-                  }}
-                  className="h-8 font-mono-num"
-                />
-                <span className="font-mono text-xs text-[#A1A1AA]">KB</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove Process P${idx + 1}`}
-                  onClick={() => setProcesses((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
-                </Button>
-              </div>
-            ))}
+            {processes.length === 0 ? (
+              <p className="rounded-md border border-dashed border-[#27272A] bg-[#09090B] px-3 py-4 text-center text-xs text-[#A1A1AA]">
+                No process requests defined. Click <span className="text-[#FAFAFA] font-medium">Add Process</span> above.
+              </p>
+            ) : (
+              processes.map((size, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="w-24 shrink-0 font-mono text-xs text-[#38BDF8] font-medium">
+                    Process P{idx + 1}
+                  </span>
+                  <NumericInput
+                    aria-label={`Process P${idx + 1} size in KB`}
+                    value={size}
+                    invalid={
+                      !Number.isInteger(size) || size < 1 || size > ENGINE_LIMITS.MAX_MEM_SIZE
+                    }
+                    onValueChange={(next) => {
+                      setProcesses((prev) => prev.map((item, i) => (i === idx ? next : item)));
+                      setActivePresetId(null);
+                      setErrors([]);
+                      if (result) setInputsDirty(true);
+                    }}
+                    className="h-8"
+                  />
+                  <span className="font-mono text-xs text-[#A1A1AA]">KB</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove Process P${idx + 1}`}
+                    onClick={() => {
+                      setProcesses((prev) => prev.filter((_, i) => i !== idx));
+                      setActivePresetId(null);
+                      setErrors([]);
+                      if (result) setInputsDirty(true);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
+                  </Button>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       </div>
@@ -339,6 +403,19 @@ export function MemorySimulator() {
         <LoadingPanel />
       ) : result ? (
         <div ref={resultsRef} className="space-y-6 scroll-mt-20">
+          {inputsDirty && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-3.5 py-2 text-xs text-[#FBBF24]">
+              <span>Partitions or process sizes changed — click Run Allocation to refresh the memory map.</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => void executeSimulation(algorithm, partitions, processes)}
+              >
+                Re-run Allocation
+              </Button>
+            </div>
+          )}
           <Card>
             <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
